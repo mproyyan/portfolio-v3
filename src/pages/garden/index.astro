@@ -1,0 +1,39 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import GardenFilter, { type GardenNoteItem } from '../../components/GardenFilter';
+
+const rawNotes = (await getCollection('garden', ({ data }) => !data.draft)).sort((a, b) => {
+  const dateA = a.data.tended ?? a.data.planted;
+  const dateB = b.data.tended ?? b.data.planted;
+  return dateB.getTime() - dateA.getTime();
+});
+
+const formatDate = (d: Date) => d.toISOString().slice(0, 10);
+
+const notes: GardenNoteItem[] = rawNotes.map((n) => ({
+  id: n.id,
+  title: n.data.title,
+  description: n.data.description,
+  planted: formatDate(n.data.planted),
+  tended: n.data.tended ? formatDate(n.data.tended) : undefined,
+  stage: n.data.stage,
+  tags: n.data.tags,
+}));
+---
+
+<BaseLayout title="Digital Garden — Nocturne Garden" description="Notes, essays, and half-formed thoughts.">
+  <section class="space-y-12">
+    <div class="space-y-4">
+      <h1 class="font-sans text-4xl font-medium tracking-[-0.04em] text-white sm:text-5xl">
+        Digital garden
+      </h1>
+      <p class="max-w-xl text-base leading-relaxed text-[#a1a1aa]">
+        An evolving collection of notes, technical sketches, and essays—tended over time from
+        seedlings to evergreen references.
+      </p>
+    </div>
+
+    <GardenFilter client:load notes={notes} />
+  </section>
+</BaseLayout>

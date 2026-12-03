@@ -1,0 +1,82 @@
+---
+import { getCollection, render } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+const renderedProjects = await Promise.all(
+  projects.map(async (project) => ({
+    project,
+    Content: (await render(project)).Content,
+  }))
+);
+---
+
+<BaseLayout title="Projects — Nocturne Garden" description="Selected engineering & design projects.">
+  <section class="space-y-14">
+    <div class="space-y-4">
+      <h1 class="font-sans text-4xl font-medium tracking-[-0.04em] text-white sm:text-5xl">
+        Selected work
+      </h1>
+      <p class="max-w-xl text-base leading-relaxed text-[#a1a1aa]">
+        Tools, interfaces, and creative coding experiments built with a focus on precision and craft.
+      </p>
+    </div>
+
+    <div class="divide-y divide-dotted divide-[#27272a] border-y border-dotted border-[#27272a]">
+      {
+        renderedProjects.map(({ project, Content }, idx) => (
+          <article class="grid gap-8 py-10 md:grid-cols-[120px_1fr]">
+            <div class="space-y-1 font-mono text-xs text-[#71717a]">
+              <div>0{idx + 1}</div>
+              <div>{project.data.year}</div>
+              <div class="pt-2 text-[#a1a1aa]">{project.data.role}</div>
+            </div>
+
+            <div class="space-y-4">
+              <h2 class="font-sans text-2xl font-medium tracking-[-0.025em] text-white">
+                {project.data.title}
+              </h2>
+
+              <p class="max-w-2xl text-base leading-relaxed text-[#d4d4d8]">
+                {project.data.summary}
+              </p>
+
+              <div class="max-w-2xl text-sm leading-relaxed text-[#8e8e93]">
+                <Content />
+              </div>
+
+              <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs text-[#71717a]">
+                {project.data.stack.map((tech) => (
+                  <span>{tech}</span>
+                ))}
+              </div>
+
+              <div class="flex flex-wrap gap-6 pt-2 font-mono text-xs">
+                {project.data.url && (
+                  <a
+                    href={project.data.url}
+                    target="_blank"
+                    rel="noreferrer"
+                    class="text-white transition-opacity hover:opacity-75"
+                  >
+                    Live demo -&gt;
+                  </a>
+                )}
+                {project.data.repo && (
+                  <a
+                    href={project.data.repo}
+                    target="_blank"
+                    rel="noreferrer"
+                    class="text-[#a1a1aa] transition-colors hover:text-white"
+                  >
+                    Source -&gt;
+                  </a>
+                )}
+              </div>
+            </div>
+          </article>
+        ))
+      }
+    </div>
+  </section>
+</BaseLayout>

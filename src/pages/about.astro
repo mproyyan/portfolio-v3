@@ -1,0 +1,45 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AsciiGarden from '../components/AsciiGarden';
+---
+
+<BaseLayout title="About — Nocturne Garden" description="About, current focus, and site colophon." fullBleed={true}>
+  <section class="relative overflow-hidden">
+    <div class="relative mx-auto grid min-h-[72vh] max-w-6xl gap-12 px-6 py-10 sm:px-10 sm:py-14 md:grid-cols-[1.1fr_0.9fr]">
+      <div class="relative z-10 space-y-10">
+        <div class="space-y-4">
+          <h1 class="font-sans text-4xl font-medium tracking-[-0.04em] text-white sm:text-5xl">
+            About &amp; colophon
+          </h1>
+          <p class="max-w-lg text-base leading-relaxed text-[#d4d4d8]">
+            I'm a software engineer who enjoys building crisp interfaces, developer tools, and calm
+            spaces on the web. This site combines a focused portfolio with a long-lived digital
+            garden.
+          </p>
+        </div>
+
+        <div class="space-y-3 border-t border-dotted border-[#27272a] pt-6">
+          <h2 class="font-mono text-xs uppercase tracking-[0.15em] text-[#71717a]">Now</h2>
+          <ul class="space-y-2 text-sm text-[#a1a1aa]">
+            <li>Exploring Astro islands with React for halftone ASCII graphics.</li>
+            <li>Studying monochrome editorial typography and text-mode aesthetics.</li>
+            <li>Cultivating notes in public instead of letting drafts rot locally.</li>
+          </ul>
+        </div>
+
+        <div class="space-y-3 border-t border-dotted border-[#27272a] pt-6">
+          <h2 class="font-mono text-xs uppercase tracking-[0.15em] text-[#71717a]">Colophon</h2>
+          <p class="max-w-lg text-sm leading-relaxed text-[#a1a1aa]">
+            Built with Astro, React, Tailwind CSS, and Astro Content Collections. Set in Inter and
+            IBM Plex Mono on a matte-black canvas.
+          </p>
+        </div>
+      </div>
+
+      <div class="relative min-h-[360px] md:min-h-[480px]">
+        <AsciiGarden client:load variant="compact" />
+        <div class="pointer-events-none absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#080809] to-transparent"></div>
+      </div>
+    </div>
+  </section>
+</BaseLayout>

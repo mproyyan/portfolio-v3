@@ -1,0 +1,160 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AsciiGarden from '../components/AsciiGarden';
+
+const allProjects = (await getCollection('projects'))
+  .filter((p) => p.data.featured)
+  .sort((a, b) => a.data.order - b.data.order);
+
+const recentNotes = (await getCollection('garden', ({ data }) => !data.draft))
+  .sort((a, b) => {
+    const dateA = a.data.tended ?? a.data.planted;
+    const dateB = b.data.tended ?? b.data.planted;
+    return dateB.getTime() - dateA.getTime();
+  })
+  .slice(0, 4);
+
+const formatDate = (d: Date) => d.toISOString().slice(0, 10);
+---
+
+<BaseLayout title="Nocturne Garden — Portfolio & Digital Garden" fullBleed={true}>
+  <!-- Open, borderless Hero with atmospheric halftone ASCII botanical art -->
+  <section class="relative overflow-hidden">
+    <div class="relative mx-auto flex min-h-[78vh] max-w-6xl flex-col justify-between px-6 pb-10 pt-8 sm:px-10 sm:pt-14">
+      <!-- Realistic ASCII botanical canvas floating organically on the right/bottom -->
+      <div
+        class="pointer-events-auto absolute inset-y-0 right-0 w-full opacity-80 sm:w-[78%] md:w-[70%] lg:w-[65%]"
+      >
+        <AsciiGarden client:load variant="hero" />
+        <!-- Soft radial/linear fade so left text always stays crystal clear -->
+        <div
+          class="pointer-events-none absolute inset-0 bg-gradient-to-r from-[#080809] via-[#080809]/45 to-transparent sm:via-[#080809]/25"
+        ></div>
+        <div
+          class="pointer-events-none absolute inset-x-0 bottom-0 h-20 bg-gradient-to-t from-[#080809] to-transparent"
+        ></div>
+      </div>
+
+      <!-- Editorial Display Typography -->
+      <div class="relative z-10 max-w-2xl space-y-6 pt-4 sm:pt-10">
+        <h1 class="font-sans text-5xl font-medium tracking-[-0.045em] leading-[0.98] text-white sm:text-6xl lg:text-[5.25rem]">
+          Engineering craft
+          <span class="block text-[#8e8e93]">&amp; digital garden</span>
+        </h1>
+
+        <p class="max-w-md text-base leading-relaxed text-[#a1a1aa] sm:text-lg">
+          A quiet space for software projects, visual experiments, and evolving notes tended in
+          public.
+        </p>
+
+        <div class="flex flex-wrap items-center gap-6 pt-2 text-sm">
+          <a
+            href="/garden"
+            class="group inline-flex items-center gap-2 font-medium text-white transition-opacity hover:opacity-80"
+          >
+            <span>Explore the garden</span>
+            <span class="transition-transform group-hover:translate-x-1">-&gt;</span>
+          </a>
+          <a
+            href="/projects"
+            class="text-[#8e8e93] transition-colors hover:text-white"
+          >
+            Selected work
+          </a>
+        </div>
+      </div>
+
+      <!-- Subtle dotted bottom guide line inspired by editorial deck -->
+      <div class="relative z-10 mt-16 flex items-center justify-between border-t border-dotted border-[#27272a] pt-4 font-mono text-[11px] text-[#71717a]">
+        <div class="flex items-center gap-2">
+          <span class="inline-block h-1.5 w-1.5 rounded-full bg-[#52525b]"></span>
+          <span>hover flora to illuminate</span>
+        </div>
+        <span>01 / overview</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- Selected Projects (Translucent floating cards, no harsh boxes) -->
+  <section class="mx-auto mt-20 max-w-6xl px-6 sm:px-10">
+    <div class="flex items-baseline justify-between pb-8">
+      <h2 class="font-sans text-2xl font-medium tracking-[-0.03em] text-white sm:text-3xl">
+        Selected work
+      </h2>
+      <a href="/projects" class="font-mono text-xs text-[#71717a] transition-colors hover:text-white">
+        All projects -&gt;
+      </a>
+    </div>
+
+    <div class="grid gap-5 md:grid-cols-3">
+      {
+        allProjects.map((project, idx) => (
+          <a
+            href="/projects"
+            class="group flex flex-col justify-between rounded-sm border border-white/[0.06] bg-white/[0.02] p-6 backdrop-blur-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.04]"
+          >
+            <div>
+              <div class="flex items-center justify-between font-mono text-[11px] text-[#71717a]">
+                <span>0{idx + 1}</span>
+                <span>{project.data.year}</span>
+              </div>
+
+              <h3 class="mt-6 font-sans text-xl font-medium tracking-[-0.02em] text-white">
+                {project.data.title}
+              </h3>
+
+              <p class="mt-3 text-sm leading-relaxed text-[#a1a1aa]">
+                {project.data.summary}
+              </p>
+            </div>
+
+            <div class="mt-8 flex flex-wrap gap-3 font-mono text-[11px] text-[#71717a]">
+              {project.data.stack.map((tech) => (
+                <span>{tech}</span>
+              ))}
+            </div>
+          </a>
+        ))
+      }
+    </div>
+  </section>
+
+  <!-- Recent Garden Notes (Open typographic list with dotted dividers) -->
+  <section class="mx-auto mt-28 max-w-6xl px-6 sm:px-10">
+    <div class="flex items-baseline justify-between pb-6">
+      <h2 class="font-sans text-2xl font-medium tracking-[-0.03em] text-white sm:text-3xl">
+        Digital garden
+      </h2>
+      <a href="/garden" class="font-mono text-xs text-[#71717a] transition-colors hover:text-white">
+        All notes -&gt;
+      </a>
+    </div>
+
+    <ul class="divide-y divide-dotted divide-[#27272a] border-y border-dotted border-[#27272a]">
+      {
+        recentNotes.map((note) => {
+          const displayDate = note.data.tended ?? note.data.planted;
+          return (
+            <li>
+              <a
+                href={`/garden/${note.id}`}
+                class="group flex flex-col gap-2 py-5 transition-colors sm:flex-row sm:items-baseline sm:justify-between"
+              >
+                <div class="flex items-baseline gap-4">
+                  <span class="font-mono text-[11px] text-[#71717a]">{note.data.stage}</span>
+                  <span class="font-sans text-base font-medium tracking-[-0.015em] text-[#e4e4e7] transition-colors group-hover:text-white sm:text-lg">
+                    {note.data.title}
+                  </span>
+                </div>
+                <span class="font-mono text-xs text-[#71717a] transition-colors group-hover:text-[#a1a1aa]">
+                  {formatDate(displayDate)}
+                </span>
+              </a>
+            </li>
+          );
+        })
+      }
+    </ul>
+  </section>
+</BaseLayout>
