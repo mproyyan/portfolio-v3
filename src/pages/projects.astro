@@ -1,6 +1,7 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../layouts/BaseLayout.astro';
+import AsciiGarden, { type SpecimenType, type CharsetType } from '../components/AsciiGarden';
 
 const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
 const renderedProjects = await Promise.all(
@@ -9,6 +10,12 @@ const renderedProjects = await Promise.all(
     Content: (await render(project)).Content,
   }))
 );
+
+const projectSpecimens: Array<{ specimen: SpecimenType; charset: CharsetType }> = [
+  { specimen: 'bouquet', charset: 'ascii' },
+  { specimen: 'lotus', charset: 'numeric' },
+  { specimen: 'fern', charset: 'ascii' },
+];
 ---
 
 <BaseLayout title="Projects — Nocturne Garden" description="Selected engineering & design projects.">
@@ -24,58 +31,65 @@ const renderedProjects = await Promise.all(
 
     <div class="divide-y divide-dotted divide-[#27272a] border-y border-dotted border-[#27272a]">
       {
-        renderedProjects.map(({ project, Content }, idx) => (
-          <article class="grid gap-8 py-10 md:grid-cols-[120px_1fr]">
-            <div class="space-y-1 font-mono text-xs text-[#71717a]">
-              <div>0{idx + 1}</div>
-              <div>{project.data.year}</div>
-              <div class="pt-2 text-[#a1a1aa]">{project.data.role}</div>
-            </div>
-
-            <div class="space-y-4">
-              <h2 class="font-sans text-2xl font-medium tracking-[-0.025em] text-white">
-                {project.data.title}
-              </h2>
-
-              <p class="max-w-2xl text-base leading-relaxed text-[#d4d4d8]">
-                {project.data.summary}
-              </p>
-
-              <div class="max-w-2xl text-sm leading-relaxed text-[#8e8e93]">
-                <Content />
+        renderedProjects.map(({ project, Content }, idx) => {
+          const visual = projectSpecimens[idx % projectSpecimens.length];
+          return (
+            <article class="grid gap-8 py-12 md:grid-cols-[100px_1fr_240px] md:items-center">
+              <div class="space-y-1 self-start font-mono text-xs text-[#71717a]">
+                <div>0{idx + 1}</div>
+                <div>{project.data.year}</div>
+                <div class="pt-2 text-[#a1a1aa]">{project.data.role}</div>
               </div>
 
-              <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs text-[#71717a]">
-                {project.data.stack.map((tech) => (
-                  <span>{tech}</span>
-                ))}
+              <div class="space-y-4">
+                <h2 class="font-sans text-2xl font-medium tracking-[-0.025em] text-white">
+                  {project.data.title}
+                </h2>
+
+                <p class="max-w-xl text-base leading-relaxed text-[#d4d4d8]">
+                  {project.data.summary}
+                </p>
+
+                <div class="max-w-xl text-sm leading-relaxed text-[#8e8e93]">
+                  <Content />
+                </div>
+
+                <div class="flex flex-wrap items-center gap-4 pt-2 font-mono text-xs text-[#71717a]">
+                  {project.data.stack.map((tech) => (
+                    <span>{tech}</span>
+                  ))}
+                </div>
+
+                <div class="flex flex-wrap gap-6 pt-2 font-mono text-xs">
+                  {project.data.url && (
+                    <a
+                      href={project.data.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      class="text-white transition-opacity hover:opacity-75"
+                    >
+                      Live demo -&gt;
+                    </a>
+                  )}
+                  {project.data.repo && (
+                    <a
+                      href={project.data.repo}
+                      target="_blank"
+                      rel="noreferrer"
+                      class="text-[#a1a1aa] transition-colors hover:text-white"
+                    >
+                      Source -&gt;
+                    </a>
+                  )}
+                </div>
               </div>
 
-              <div class="flex flex-wrap gap-6 pt-2 font-mono text-xs">
-                {project.data.url && (
-                  <a
-                    href={project.data.url}
-                    target="_blank"
-                    rel="noreferrer"
-                    class="text-white transition-opacity hover:opacity-75"
-                  >
-                    Live demo -&gt;
-                  </a>
-                )}
-                {project.data.repo && (
-                  <a
-                    href={project.data.repo}
-                    target="_blank"
-                    rel="noreferrer"
-                    class="text-[#a1a1aa] transition-colors hover:text-white"
-                  >
-                    Source -&gt;
-                  </a>
-                )}
+              <div class="relative h-56 w-full opacity-80">
+                <AsciiGarden client:visible specimen={visual.specimen} charset={visual.charset} />
               </div>
-            </div>
-          </article>
-        ))
+            </article>
+          );
+        })
       }
     </div>
   </section>
