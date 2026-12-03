@@ -424,6 +424,164 @@ function drawRightSideBouquet(
   ctx.restore();
 }
 
+function drawLeftWindsweptTree(
+  ctx: CanvasRenderingContext2D,
+  w: number,
+  h: number,
+  tSec: number
+) {
+  const scale = Math.max(w / 1280, h / 720);
+  const wind = Math.sin(tSec * 0.65) * 7 + Math.sin(tSec * 1.3) * 2.5;
+
+  ctx.save();
+  ctx.translate(0, h + 6);
+  ctx.scale(scale, scale);
+
+  // 1. Grounded root flare & base
+  ctx.beginPath();
+  ctx.moveTo(-10, 0);
+  ctx.quadraticCurveTo(35, -8, 65, -45);
+  ctx.quadraticCurveTo(95, -8, 175, 0);
+  ctx.closePath();
+  ctx.fillStyle = 'rgb(175,175,175)';
+  ctx.fill();
+
+  // Helper to draw organic tapered gnarled branch
+  const drawGnarledSegment = (
+    p0: [number, number],
+    p1: [number, number],
+    p2: [number, number],
+    w0: number,
+    w1: number,
+    lum = 195
+  ) => {
+    const steps = 20;
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps;
+      const t1 = (i + 1) / steps;
+      const [x0, y0] = quadBezierPoint(p0, p1, p2, t0);
+      const [x1, y1] = quadBezierPoint(p0, p1, p2, t1);
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.strokeStyle = `rgb(${lum},${lum},${lum})`;
+      ctx.lineWidth = Math.max(1.2, w0 + (w1 - w0) * t0);
+      ctx.lineCap = 'round';
+      ctx.stroke();
+    }
+  };
+
+  // 2. Main S-curved trunk & lower-left gnarled stub
+  drawGnarledSegment([72, -12], [38, -85], [95 + wind * 0.15, -175], 28, 16, 200);
+  // Lower-left broken stub
+  drawGnarledSegment([52, -75], [32, -95], [16, -120], 12, 4, 170);
+  // Continuation of main trunk arching right
+  drawGnarledSegment(
+    [95 + wind * 0.15, -175],
+    [145 + wind * 0.3, -245],
+    [225 + wind * 0.55, -295],
+    16,
+    9,
+    205
+  );
+
+  // 3. Major boughs & secondary limbs
+  // Upper-left crown bough
+  drawGnarledSegment(
+    [98 + wind * 0.15, -180],
+    [72 + wind * 0.25, -245],
+    [52 + wind * 0.45, -315],
+    11,
+    4.5,
+    190
+  );
+  // Mid-left horizontal branch
+  drawGnarledSegment(
+    [68 + wind * 0.25, -248],
+    [35 + wind * 0.35, -258],
+    [12 + wind * 0.5, -275],
+    6.5,
+    2.5,
+    180
+  );
+  // High central-right canopy bough
+  drawGnarledSegment(
+    [165 + wind * 0.35, -260],
+    [215 + wind * 0.5, -325],
+    [295 + wind * 0.8, -365],
+    9,
+    3,
+    195
+  );
+  // Long sweeping right bough + delicate bare twigs (like the reference!)
+  drawGnarledSegment(
+    [215 + wind * 0.5, -292],
+    [285 + wind * 0.7, -305],
+    [365 + wind * 1.0, -325],
+    8,
+    2.5,
+    195
+  );
+  // Lower-right bare windswept twig
+  drawGnarledSegment(
+    [235 + wind * 0.55, -288],
+    [310 + wind * 0.8, -265],
+    [395 + wind * 1.2, -245],
+    4.2,
+    1.2,
+    180
+  );
+  drawGnarledSegment(
+    [325 + wind * 0.85, -262],
+    [360 + wind * 1.0, -275],
+    [390 + wind * 1.15, -282],
+    2.2,
+    1.0,
+    170
+  );
+
+  // 4. Dappled lacy foliage clouds (hundreds of tiny organic leaf clusters)
+  const foliagePads: Array<{ cx: number; cy: number; rx: number; ry: number; count: number; seed: number }> = [
+    // Left crown
+    { cx: 52, cy: -315, rx: 48, ry: 22, count: 42, seed: 11 },
+    { cx: 28, cy: -265, rx: 38, ry: 20, count: 32, seed: 23 },
+    { cx: 95, cy: -345, rx: 58, ry: 24, count: 52, seed: 37 },
+    // Center-top dense canopy
+    { cx: 165, cy: -365, rx: 72, ry: 28, count: 65, seed: 53 },
+    { cx: 235, cy: -355, rx: 68, ry: 26, count: 58, seed: 71 },
+    // Right windswept canopy layers
+    { cx: 305, cy: -355, rx: 62, ry: 22, count: 50, seed: 89 },
+    { cx: 355, cy: -325, rx: 48, ry: 18, count: 36, seed: 103 },
+    { cx: 265, cy: -305, rx: 52, ry: 18, count: 40, seed: 127 },
+    { cx: 145, cy: -305, rx: 45, ry: 18, count: 34, seed: 149 },
+  ];
+
+  foliagePads.forEach((pad, pIdx) => {
+    const padSwayX = wind * (0.45 + pIdx * 0.05) + Math.sin(tSec * 1.2 + pIdx) * 3.5;
+    const padSwayY = Math.cos(tSec * 0.9 + pIdx) * 1.5;
+
+    for (let i = 0; i < pad.count; i++) {
+      // Deterministic pseudo-random distribution inside ellipse
+      const h1 = Math.sin(pad.seed * 12.9898 + i * 78.233) * 43758.5453;
+      const h2 = Math.sin(pad.seed * 39.346 + i * 19.137) * 24634.6345;
+      const r1 = h1 - Math.floor(h1);
+      const r2 = h2 - Math.floor(h2);
+
+      const angle = r1 * Math.PI * 2;
+      const rad = Math.sqrt(r2);
+      const lx = pad.cx + padSwayX + Math.cos(angle) * pad.rx * rad;
+      const ly = pad.cy + padSwayY + Math.sin(angle) * pad.ry * rad;
+      const leafSize = 6 + (i % 5) * 2.2;
+      const bright = 0.55 + (1 - rad * 0.45) * 0.48;
+      const leafAngle = (r1 - 0.5) * 2.4 + Math.sin(tSec * 1.5 + i) * 0.12;
+
+      drawSlenderLeaf(ctx, lx, ly, leafAngle, leafSize, leafSize * 0.45, bright);
+    }
+  });
+
+  ctx.restore();
+}
+
 export default function AmbientAsciiWorld({
   theme = 'sanctuary',
   opacity = 0.62,
@@ -496,6 +654,7 @@ export default function AmbientAsciiWorld({
       offCtx.fillRect(0, 0, cols, rows);
 
       const tSec = reducedMotion ? 0 : now * 0.001;
+      drawLeftWindsweptTree(offCtx, cols, rows, tSec);
       drawRightSideBouquet(offCtx, cols, rows, tSec);
 
       const imgData = offCtx.getImageData(0, 0, cols, rows).data;
@@ -517,25 +676,29 @@ export default function AmbientAsciiWorld({
           const px = c * cellW;
           const py = r * cellH;
 
-          // Keep center & left content completely unobstructed; fade in cleanly on the right side
+          // Keep center content completely unobstructed; show tree on left & flowers on right
           const xNorm = px / w;
+          const leftMask = isNarrow
+            ? (1 - smoothstep(0.04, 0.36, xNorm)) * 0.42
+            : 1 - smoothstep(0.18, 0.42, xNorm);
           const rightMask = isNarrow
-            ? smoothstep(0.62, 0.96, xNorm) * 0.42
+            ? smoothstep(0.64, 0.96, xNorm) * 0.42
             : smoothstep(0.58, 0.84, xNorm);
+          const edgeMask = Math.max(leftMask, rightMask);
 
-          if (rightMask <= 0.01) continue;
+          if (edgeMask <= 0.01) continue;
 
           const norm = lum / 255;
           const charIdx = Math.min(ramp.length - 1, Math.floor(norm * (ramp.length - 1)));
           const ch = ramp[charIdx];
           if (ch === ' ') continue;
 
-          let alpha = (0.18 + norm * 0.66) * opacity * rightMask;
+          let alpha = (0.18 + norm * 0.66) * opacity * edgeMask;
 
           if (pointer.active) {
             const pDist = Math.hypot(pointer.x - px, pointer.y - py);
             if (pDist < 120) {
-              alpha = Math.min(0.9, alpha + (1 - pDist / 120) * 0.25 * rightMask);
+              alpha = Math.min(0.9, alpha + (1 - pDist / 120) * 0.25 * edgeMask);
             }
           }
 
