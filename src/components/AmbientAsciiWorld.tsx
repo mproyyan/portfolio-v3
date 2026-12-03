@@ -39,7 +39,7 @@ function smoothstep(edge0: number, edge1: number, x: number): number {
   return t * t * (3 - 2 * t);
 }
 
-function drawShadedLeaf(
+function drawSlenderLeaf(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -54,31 +54,52 @@ function drawShadedLeaf(
 
   ctx.beginPath();
   ctx.moveTo(0, 0);
-  ctx.bezierCurveTo(length * 0.28, -width, length * 0.78, -width * 0.62, length, 0);
-  ctx.bezierCurveTo(length * 0.78, width * 0.62, length * 0.28, width, 0, 0);
+  ctx.bezierCurveTo(length * 0.25, -width, length * 0.78, -width * 0.55, length, 0);
+  ctx.bezierCurveTo(length * 0.78, width * 0.55, length * 0.25, width, 0, 0);
   ctx.closePath();
 
-  const grad = ctx.createLinearGradient(0, -width * 0.6, length, width * 0.6);
-  const edge = Math.min(255, Math.round(225 * brightness));
-  const mid = Math.min(255, Math.round(108 * brightness));
-  const shadow = Math.min(255, Math.round(36 * brightness));
-  grad.addColorStop(0, `rgb(${shadow},${shadow},${shadow})`);
+  const grad = ctx.createLinearGradient(0, 0, length, 0);
+  const base = Math.min(255, Math.round(45 * brightness));
+  const mid = Math.min(255, Math.round(135 * brightness));
+  const tip = Math.min(255, Math.round(230 * brightness));
+  grad.addColorStop(0, `rgb(${base},${base},${base})`);
   grad.addColorStop(0.55, `rgb(${mid},${mid},${mid})`);
-  grad.addColorStop(1, `rgb(${edge},${edge},${edge})`);
+  grad.addColorStop(1, `rgb(${tip},${tip},${tip})`);
   ctx.fillStyle = grad;
   ctx.fill();
-
-  ctx.beginPath();
-  ctx.moveTo(2, 0);
-  ctx.lineTo(length * 0.85, 0);
-  ctx.strokeStyle = `rgba(255,255,255,${Math.min(0.55, 0.3 * brightness)})`;
-  ctx.lineWidth = 1;
-  ctx.stroke();
 
   ctx.restore();
 }
 
-function drawShadedFlower(
+// Tulip / cupped flower head
+function drawCupFlower(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  angle: number,
+  size: number,
+  brightness: number
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle + Math.PI / 2);
+
+  // Outer left & right petals
+  [-0.36, 0.36].forEach((rot) => {
+    ctx.save();
+    ctx.rotate(rot);
+    drawSlenderLeaf(ctx, 0, 0, -Math.PI / 2, size * 1.05, size * 0.34, brightness * 0.9);
+    ctx.restore();
+  });
+
+  // Inner center petal
+  drawSlenderLeaf(ctx, 0, 0, -Math.PI / 2, size * 1.15, size * 0.36, brightness * 1.1);
+
+  ctx.restore();
+}
+
+// Radiating multi-petal daisy/cosmos bloom
+function drawStarFlower(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
@@ -97,14 +118,14 @@ function drawShadedFlower(
 
     ctx.beginPath();
     ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(radius * 0.35, -radius * 0.48, radius * 0.95, -radius * 0.42, radius, 0);
-    ctx.bezierCurveTo(radius * 0.95, radius * 0.42, radius * 0.35, radius * 0.48, 0, 0);
+    ctx.bezierCurveTo(radius * 0.32, -radius * 0.42, radius * 0.92, -radius * 0.38, radius, 0);
+    ctx.bezierCurveTo(radius * 0.92, radius * 0.38, radius * 0.32, radius * 0.42, 0, 0);
     ctx.closePath();
 
-    const grad = ctx.createRadialGradient(radius * 0.25, 0, 1, radius * 0.55, 0, radius * 0.85);
-    grad.addColorStop(0, 'rgb(38,38,38)');
-    grad.addColorStop(0.65, 'rgb(145,145,145)');
-    grad.addColorStop(1, 'rgb(240,240,240)');
+    const grad = ctx.createRadialGradient(radius * 0.2, 0, 1, radius * 0.55, 0, radius * 0.9);
+    grad.addColorStop(0, 'rgb(45,45,45)');
+    grad.addColorStop(0.6, 'rgb(155,155,155)');
+    grad.addColorStop(1, 'rgb(245,245,245)');
     ctx.fillStyle = grad;
     ctx.fill();
 
@@ -112,374 +133,292 @@ function drawShadedFlower(
   }
 
   ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.2, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgb(14,14,14)';
+  ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgb(16,16,16)';
   ctx.fill();
 
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2;
+    ctx.beginPath();
+    ctx.arc(Math.cos(a) * radius * 0.14, Math.sin(a) * radius * 0.14, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgb(255,255,255)';
+    ctx.fill();
+  }
+
   ctx.restore();
 }
 
-interface BranchSpec {
-  p0: [number, number];
-  p1: [number, number];
-  p2: [number, number];
-  baseWidth: number;
-  leaves: Array<{
-    t: number;
-    angle: number;
-    length: number;
-    width: number;
-    brightness: number;
-    phase: number;
-  }>;
-  flowers?: Array<{ t: number; r: number; p: number; ph: number }>;
-}
-
-function drawBranchNetwork(
+// Lotus / wide layered bloom
+function drawLotusFlower(
   ctx: CanvasRenderingContext2D,
-  branches: BranchSpec[],
-  tSec: number
+  x: number,
+  y: number,
+  angle: number,
+  size: number,
+  brightness: number
 ) {
-  branches.forEach((b) => {
-    const steps = 22;
-    for (let i = 0; i < steps; i++) {
-      const t0 = i / steps;
-      const t1 = (i + 1) / steps;
-      const [x0, y0] = quadBezierPoint(b.p0, b.p1, b.p2, t0);
-      const [x1, y1] = quadBezierPoint(b.p0, b.p1, b.p2, t1);
-      ctx.beginPath();
-      ctx.moveTo(x0, y0);
-      ctx.lineTo(x1, y1);
-      ctx.strokeStyle = `rgb(${145 + t0 * 75},${145 + t0 * 75},${145 + t0 * 75})`;
-      ctx.lineWidth = Math.max(1.4, b.baseWidth * (1 - t0 * 0.74));
-      ctx.lineCap = 'round';
-      ctx.stroke();
-    }
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(angle + Math.PI / 2);
 
-    b.leaves.forEach((leaf) => {
-      const [lx, ly] = quadBezierPoint(b.p0, b.p1, b.p2, leaf.t);
-      const ang = quadBezierAngle(b.p0, b.p1, b.p2, leaf.t);
-      const sway = Math.sin(tSec * 1.25 + leaf.phase) * 0.1;
-      drawShadedLeaf(ctx, lx, ly, ang + leaf.angle + sway, leaf.length, leaf.width, leaf.brightness);
-    });
-
-    if (b.flowers) {
-      b.flowers.forEach((fl) => {
-        const [fx, fy] = quadBezierPoint(b.p0, b.p1, b.p2, fl.t);
-        const rot = Math.sin(tSec * 0.8 + fl.ph) * 0.12 + fl.ph;
-        drawShadedFlower(ctx, fx, fy, fl.r, fl.p, rot);
-      });
-    }
+  [-0.85, -0.45, 0, 0.45, 0.85].forEach((rot) => {
+    const len = size * (1.1 - Math.abs(rot) * 0.22);
+    drawSlenderLeaf(ctx, 0, 0, -Math.PI / 2 + rot, len, size * 0.24, brightness * 0.92);
   });
+
+  [-0.55, -0.18, 0.18, 0.55].forEach((rot) => {
+    const len = size * 0.88;
+    drawSlenderLeaf(ctx, 0, 4, -Math.PI / 2 + rot, len, size * 0.22, brightness * 1.1);
+  });
+
+  ctx.restore();
 }
 
-function drawHangingVine(
-  ctx: CanvasRenderingContext2D,
-  startX: number,
-  startY: number,
-  length: number,
-  curveX: number,
-  tSec: number,
-  phase: number,
-  hasBlossoms: boolean
-) {
-  const swayTip = Math.sin(tSec * 1.05 + phase) * 18 + Math.sin(tSec * 1.8 + phase) * 6;
-  const swayMid = swayTip * 0.45;
-
-  const p0: [number, number] = [startX, startY];
-  const p1: [number, number] = [startX + curveX + swayMid, startY + length * 0.5];
-  const p2: [number, number] = [startX + curveX * 1.2 + swayTip, startY + length];
-
-  ctx.beginPath();
-  ctx.moveTo(p0[0], p0[1]);
-  ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
-  ctx.strokeStyle = 'rgb(165,165,165)';
-  ctx.lineWidth = 2.6;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  const leafCount = Math.floor(length / 28);
-  for (let i = 1; i <= leafCount; i++) {
-    const t = i / (leafCount + 1);
-    const [lx, ly] = quadBezierPoint(p0, p1, p2, t);
-    const ang = quadBezierAngle(p0, p1, p2, t);
-    const side = i % 2 === 0 ? 1 : -1;
-    const leafSize = (1 - t * 0.35) * 30;
-    const leafSway = Math.sin(tSec * 1.5 + phase + i * 0.6) * 0.1;
-
-    drawShadedLeaf(
-      ctx,
-      lx,
-      ly,
-      ang + side * 0.72 + leafSway,
-      leafSize,
-      leafSize * 0.34,
-      0.78 + (i % 3) * 0.08
-    );
-
-    if (hasBlossoms && i % 3 === 0) {
-      drawShadedFlower(ctx, lx + side * 8, ly + 6, 15, 5, tSec * 0.4 + i, );
-    }
-  }
-
-  if (hasBlossoms) {
-    drawShadedFlower(ctx, p2[0], p2[1], 18, 5, tSec * 0.5 + phase);
-  }
+interface StemFlowerSpec {
+  baseX: number; // relative to right-side bouquet origin
+  leanX: number; // horizontal curve at tip
+  height: number; // stem height
+  kind: 'star' | 'cup' | 'lotus' | 'bud';
+  size: number;
+  petals?: number;
+  phase: number;
+  speed: number;
+  brightness: number;
+  leaves: Array<{ t: number; side: 1 | -1; len: number }>;
 }
 
-function drawSanctuaryEdges(
+const BOUQUET_STEMS: StemFlowerSpec[] = [
+  // Tallest centerpiece blooms
+  {
+    baseX: -85,
+    leanX: -65,
+    height: 560,
+    kind: 'lotus',
+    size: 72,
+    phase: 0.2,
+    speed: 0.95,
+    brightness: 1.0,
+    leaves: [
+      { t: 0.28, side: -1, len: 75 },
+      { t: 0.52, side: 1, len: 65 },
+      { t: 0.74, side: -1, len: 50 },
+    ],
+  },
+  {
+    baseX: -40,
+    leanX: 35,
+    height: 520,
+    kind: 'star',
+    size: 46,
+    petals: 7,
+    phase: 1.4,
+    speed: 1.05,
+    brightness: 0.95,
+    leaves: [
+      { t: 0.34, side: 1, len: 68 },
+      { t: 0.62, side: -1, len: 54 },
+    ],
+  },
+  {
+    baseX: -125,
+    leanX: -135,
+    height: 470,
+    kind: 'cup',
+    size: 62,
+    phase: 2.3,
+    speed: 0.88,
+    brightness: 0.92,
+    leaves: [
+      { t: 0.3, side: -1, len: 70 },
+      { t: 0.58, side: 1, len: 58 },
+    ],
+  },
+  // Mid-height fanning flowers
+  {
+    baseX: -10,
+    leanX: -18,
+    height: 430,
+    kind: 'cup',
+    size: 56,
+    phase: 0.8,
+    speed: 1.15,
+    brightness: 0.9,
+    leaves: [
+      { t: 0.38, side: 1, len: 60 },
+      { t: 0.68, side: -1, len: 46 },
+    ],
+  },
+  {
+    baseX: -155,
+    leanX: -175,
+    height: 380,
+    kind: 'star',
+    size: 40,
+    petals: 6,
+    phase: 3.1,
+    speed: 1.0,
+    brightness: 0.95,
+    leaves: [
+      { t: 0.32, side: -1, len: 64 },
+      { t: 0.65, side: 1, len: 48 },
+    ],
+  },
+  {
+    baseX: -65,
+    leanX: -95,
+    height: 355,
+    kind: 'star',
+    size: 38,
+    petals: 5,
+    phase: 1.9,
+    speed: 1.2,
+    brightness: 0.88,
+    leaves: [{ t: 0.42, side: -1, len: 55 }],
+  },
+  {
+    baseX: -25,
+    leanX: 55,
+    height: 340,
+    kind: 'lotus',
+    size: 54,
+    phase: 2.7,
+    speed: 0.92,
+    brightness: 0.9,
+    leaves: [
+      { t: 0.35, side: 1, len: 58 },
+      { t: 0.64, side: -1, len: 44 },
+    ],
+  },
+  // Lower & foreground blooms & buds
+  {
+    baseX: -185,
+    leanX: -140,
+    height: 280,
+    kind: 'cup',
+    size: 48,
+    phase: 0.5,
+    speed: 1.1,
+    brightness: 0.85,
+    leaves: [{ t: 0.4, side: -1, len: 54 }],
+  },
+  {
+    baseX: -105,
+    leanX: -45,
+    height: 255,
+    kind: 'bud',
+    size: 36,
+    phase: 3.6,
+    speed: 1.25,
+    brightness: 0.86,
+    leaves: [{ t: 0.45, side: 1, len: 48 }],
+  },
+  {
+    baseX: -50,
+    leanX: -115,
+    height: 225,
+    kind: 'star',
+    size: 34,
+    petals: 6,
+    phase: 1.1,
+    speed: 1.18,
+    brightness: 0.92,
+    leaves: [{ t: 0.4, side: -1, len: 45 }],
+  },
+  {
+    baseX: -140,
+    leanX: -200,
+    height: 210,
+    kind: 'bud',
+    size: 34,
+    phase: 2.2,
+    speed: 1.08,
+    brightness: 0.82,
+    leaves: [{ t: 0.38, side: -1, len: 50 }],
+  },
+  {
+    baseX: -15,
+    leanX: -55,
+    height: 175,
+    kind: 'cup',
+    size: 42,
+    phase: 4.0,
+    speed: 1.12,
+    brightness: 0.84,
+    leaves: [{ t: 0.45, side: 1, len: 42 }],
+  },
+];
+
+function drawRightSideBouquet(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   tSec: number
 ) {
-  const wind = Math.sin(tSec * 0.7) * 11 + Math.sin(tSec * 1.35) * 4;
   const scale = Math.max(w / 1280, h / 720);
 
-  // 1. BOTTOM-RIGHT: Complex ancient multi-tiered tree
   ctx.save();
-  ctx.translate(w, h);
+  ctx.translate(w, h + 12);
   ctx.scale(scale, scale);
 
-  drawBranchNetwork(
-    ctx,
-    [
-      // Main gnarled trunk rising high
-      {
-        p0: [15, 30],
-        p1: [-55 + wind * 0.25, -240],
-        p2: [-155 + wind * 0.7, -540],
-        baseWidth: 22,
-        leaves: [
-          { t: 0.3, angle: -0.6, length: 50, width: 15, brightness: 0.72, phase: 0.2 },
-          { t: 0.48, angle: 0.55, length: 56, width: 17, brightness: 0.84, phase: 0.9 },
-          { t: 0.65, angle: -0.52, length: 54, width: 17, brightness: 0.9, phase: 1.6 },
-          { t: 0.8, angle: 0.45, length: 48, width: 15, brightness: 0.95, phase: 2.3 },
-          { t: 0.92, angle: -0.35, length: 40, width: 12, brightness: 0.88, phase: 3.0 },
-        ],
-        flowers: [
-          { t: 0.96, r: 34, p: 6, ph: 0.4 },
-          { t: 0.68, r: 22, p: 5, ph: 1.9 },
-        ],
-      },
-      // Primary lower-left bough
-      {
-        p0: [-25, -135],
-        p1: [-145 + wind * 0.4, -205],
-        p2: [-285 + wind * 1.0, -275],
-        baseWidth: 13,
-        leaves: [
-          { t: 0.22, angle: -0.58, length: 46, width: 14, brightness: 0.76, phase: 0.5 },
-          { t: 0.45, angle: 0.52, length: 52, width: 16, brightness: 0.88, phase: 1.3 },
-          { t: 0.68, angle: -0.48, length: 48, width: 15, brightness: 0.94, phase: 2.1 },
-          { t: 0.88, angle: 0.4, length: 40, width: 12, brightness: 0.9, phase: 2.8 },
-        ],
-        flowers: [{ t: 0.95, r: 30, p: 5, ph: 1.2 }],
-      },
-      // Secondary sub-twig branching downward-left from lower-left bough
-      {
-        p0: [-150 + wind * 0.45, -205],
-        p1: [-205 + wind * 0.7, -175],
-        p2: [-265 + wind * 1.1, -135],
-        baseWidth: 6.5,
-        leaves: [
-          { t: 0.3, angle: -0.5, length: 36, width: 11, brightness: 0.8, phase: 0.8 },
-          { t: 0.65, angle: 0.48, length: 38, width: 12, brightness: 0.88, phase: 1.7 },
-        ],
-        flowers: [{ t: 0.94, r: 22, p: 5, ph: 2.5 }],
-      },
-      // Mid-upper sweeping bough
-      {
-        p0: [-75 + wind * 0.35, -310],
-        p1: [-175 + wind * 0.6, -370],
-        p2: [-275 + wind * 1.1, -430],
-        baseWidth: 10,
-        leaves: [
-          { t: 0.25, angle: -0.55, length: 44, width: 13, brightness: 0.8, phase: 0.7 },
-          { t: 0.55, angle: 0.5, length: 48, width: 14, brightness: 0.9, phase: 1.5 },
-          { t: 0.85, angle: -0.42, length: 40, width: 12, brightness: 0.95, phase: 2.4 },
-        ],
-        flowers: [{ t: 0.96, r: 26, p: 6, ph: 2.1 }],
-      },
-      // Sub-twig reaching up from mid-upper bough
-      {
-        p0: [-165 + wind * 0.6, -365],
-        p1: [-195 + wind * 0.8, -435],
-        p2: [-215 + wind * 1.0, -505],
-        baseWidth: 5.5,
-        leaves: [
-          { t: 0.4, angle: 0.5, length: 34, width: 10, brightness: 0.84, phase: 1.1 },
-          { t: 0.78, angle: -0.45, length: 32, width: 10, brightness: 0.92, phase: 2.2 },
-        ],
-        flowers: [{ t: 0.96, r: 20, p: 5, ph: 0.9 }],
-      },
-      // Low root-level wildflower branch
-      {
-        p0: [-10, -45],
-        p1: [-105 + wind * 0.25, -70],
-        p2: [-220 + wind * 0.7, -90],
-        baseWidth: 7.5,
-        leaves: [
-          { t: 0.32, angle: -0.45, length: 40, width: 12, brightness: 0.74, phase: 0.4 },
-          { t: 0.68, angle: 0.45, length: 42, width: 13, brightness: 0.86, phase: 1.6 },
-        ],
-        flowers: [{ t: 0.94, r: 24, p: 5, ph: 3.1 }],
-      },
-    ],
-    tSec
-  );
-  ctx.restore();
+  BOUQUET_STEMS.forEach((stem) => {
+    const swayTip =
+      Math.sin(tSec * stem.speed + stem.phase) * 18 +
+      Math.sin(tSec * stem.speed * 1.7 + stem.phase) * 5;
+    const swayMid = swayTip * 0.42;
 
-  // 2. TOP-RIGHT: Hanging cascading vines ("tanaman merambat menjuntai")
-  ctx.save();
-  ctx.translate(w, 0);
-  ctx.scale(scale, scale);
+    const p0: [number, number] = [stem.baseX, 0];
+    const p1: [number, number] = [
+      stem.baseX + stem.leanX * 0.4 + swayMid,
+      -stem.height * 0.52,
+    ];
+    const p2: [number, number] = [stem.baseX + stem.leanX + swayTip, -stem.height];
 
-  drawHangingVine(ctx, -35, -10, 340, -65, tSec, 0.2, true);
-  drawHangingVine(ctx, -95, -10, 270, -45, tSec, 1.4, true);
-  drawHangingVine(ctx, -160, -10, 200, -35, tSec, 2.5, false);
-  drawHangingVine(ctx, -230, -10, 145, -25, tSec, 3.3, true);
+    // Draw slender curved stem
+    ctx.beginPath();
+    ctx.moveTo(p0[0], p0[1]);
+    ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
+    ctx.strokeStyle = `rgb(${Math.round(165 * stem.brightness)},${Math.round(
+      165 * stem.brightness
+    )},${Math.round(165 * stem.brightness)})`;
+    ctx.lineWidth = 3.2;
+    ctx.lineCap = 'round';
+    ctx.stroke();
 
-  ctx.restore();
+    // Draw slender leaves along the stem
+    stem.leaves.forEach((lf, lIdx) => {
+      const [lx, ly] = quadBezierPoint(p0, p1, p2, lf.t);
+      const ang = quadBezierAngle(p0, p1, p2, lf.t);
+      const leafSway = Math.sin(tSec * (stem.speed + 0.3) + stem.phase + lIdx) * 0.08;
+      drawSlenderLeaf(
+        ctx,
+        lx,
+        ly,
+        ang + lf.side * 0.65 + leafSway,
+        lf.len,
+        lf.len * 0.22,
+        stem.brightness * 0.86
+      );
+    });
 
-  // 3. BOTTOM-LEFT: Layered tree branches, ferns & wildflowers
-  ctx.save();
-  ctx.translate(0, h);
-  ctx.scale(scale, scale);
-
-  drawBranchNetwork(
-    ctx,
-    [
-      {
-        p0: [-12, 25],
-        p1: [52 + wind * 0.28, -210],
-        p2: [155 + wind * 0.8, -460],
-        baseWidth: 18,
-        leaves: [
-          { t: 0.28, angle: 0.6, length: 50, width: 15, brightness: 0.74, phase: 0.4 },
-          { t: 0.5, angle: -0.55, length: 56, width: 17, brightness: 0.86, phase: 1.2 },
-          { t: 0.72, angle: 0.48, length: 50, width: 15, brightness: 0.92, phase: 2.0 },
-          { t: 0.9, angle: -0.4, length: 42, width: 13, brightness: 0.88, phase: 2.8 },
-        ],
-        flowers: [
-          { t: 0.96, r: 32, p: 6, ph: 1.1 },
-          { t: 0.58, r: 22, p: 5, ph: 2.9 },
-        ],
-      },
-      {
-        p0: [35, -155],
-        p1: [130 + wind * 0.4, -225],
-        p2: [245 + wind * 1.0, -295],
-        baseWidth: 10,
-        leaves: [
-          { t: 0.3, angle: 0.55, length: 44, width: 13, brightness: 0.78, phase: 0.8 },
-          { t: 0.62, angle: -0.48, length: 48, width: 15, brightness: 0.9, phase: 1.7 },
-          { t: 0.86, angle: 0.4, length: 38, width: 12, brightness: 0.86, phase: 2.6 },
-        ],
-        flowers: [{ t: 0.95, r: 26, p: 5, ph: 2.4 }],
-      },
-      {
-        p0: [125 + wind * 0.4, -220],
-        p1: [185 + wind * 0.7, -185],
-        p2: [235 + wind * 1.0, -145],
-        baseWidth: 5.5,
-        leaves: [
-          { t: 0.38, angle: 0.5, length: 34, width: 10, brightness: 0.82, phase: 1.3 },
-          { t: 0.75, angle: -0.45, length: 36, width: 11, brightness: 0.9, phase: 2.2 },
-        ],
-        flowers: [{ t: 0.94, r: 20, p: 5, ph: 0.5 }],
-      },
-      {
-        p0: [10, -45],
-        p1: [105 + wind * 0.25, -75],
-        p2: [205 + wind * 0.7, -105],
-        baseWidth: 7.5,
-        leaves: [
-          { t: 0.4, angle: 0.48, length: 38, width: 11, brightness: 0.76, phase: 1.3 },
-          { t: 0.78, angle: -0.42, length: 40, width: 12, brightness: 0.88, phase: 2.6 },
-        ],
-        flowers: [{ t: 0.95, r: 24, p: 5, ph: 0.6 }],
-      },
-    ],
-    tSec
-  );
-
-  ctx.restore();
-
-  // 4. TOP-LEFT: Delicate hanging tendrils balancing the upper frame
-  ctx.save();
-  ctx.translate(0, 0);
-  ctx.scale(scale, scale);
-
-  drawHangingVine(ctx, 40, -10, 230, 50, tSec, 0.9, true);
-  drawHangingVine(ctx, 110, -10, 165, 35, tSec, 2.1, false);
-
-  ctx.restore();
-}
-
-function drawEdgeLotus(
-  ctx: CanvasRenderingContext2D,
-  w: number,
-  h: number,
-  tSec: number
-) {
-  const scale = Math.min(w / 620, h / 520) * 0.95;
-  const wind = Math.sin(tSec * 0.7) * 9;
-
-  // Right-edge giant lotus
-  ctx.save();
-  ctx.translate(w * 0.85, h * 0.94);
-  ctx.scale(scale, scale);
-
-  ctx.beginPath();
-  ctx.moveTo(0, 60);
-  ctx.quadraticCurveTo(wind * 0.35, -80, wind * 0.7, -200);
-  ctx.strokeStyle = 'rgb(175,175,175)';
-  ctx.lineWidth = 5;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  const cx = wind * 0.7;
-  const cy = -210;
-  [-1.15, -0.72, -0.32, 0, 0.32, 0.72, 1.15].forEach((angle, idx) => {
-    const len = 160 - Math.abs(angle) * 32;
-    const width = 30 - Math.abs(angle) * 5;
-    const sway = Math.sin(tSec * 1.1 + idx) * 0.03;
-    drawShadedLeaf(ctx, cx, cy, -Math.PI / 2 + angle + sway, len, width, 0.86);
-  });
-  [-0.92, -0.46, 0, 0.46, 0.92].forEach((angle, idx) => {
-    const len = 130 - Math.abs(angle) * 24;
-    const width = 26;
-    const sway = Math.sin(tSec * 1.3 + idx + 1) * 0.03;
-    drawShadedLeaf(ctx, cx, cy + 8, -Math.PI / 2 + angle + sway, len, width, 1.05);
-  });
-
-  ctx.restore();
-
-  // Top-right & Left-edge vines/lotus for richness
-  ctx.save();
-  ctx.translate(w, 0);
-  ctx.scale(scale, scale);
-  drawHangingVine(ctx, -40, -10, 220, -45, tSec, 0.5, true);
-  ctx.restore();
-
-  ctx.save();
-  ctx.translate(w * 0.14, h * 0.96);
-  ctx.scale(scale * 0.75, scale * 0.75);
-
-  ctx.beginPath();
-  ctx.moveTo(0, 50);
-  ctx.quadraticCurveTo(-wind * 0.3, -60, wind * 0.5, -165);
-  ctx.strokeStyle = 'rgb(155,155,155)';
-  ctx.lineWidth = 4.5;
-  ctx.lineCap = 'round';
-  ctx.stroke();
-
-  [-0.95, -0.45, 0, 0.45, 0.95].forEach((angle, idx) => {
-    const len = 130 - Math.abs(angle) * 24;
-    const width = 24;
-    const sway = Math.sin(tSec * 1.15 + idx) * 0.03;
-    drawShadedLeaf(ctx, wind * 0.5, -172, -Math.PI / 2 + angle + sway, len, width, 0.92);
+    // Draw flower head at stem tip
+    const tipAngle = quadBezierAngle(p0, p1, p2, 0.98);
+    if (stem.kind === 'star') {
+      drawStarFlower(
+        ctx,
+        p2[0],
+        p2[1],
+        stem.size,
+        stem.petals ?? 6,
+        tSec * 0.18 + stem.phase
+      );
+    } else if (stem.kind === 'lotus') {
+      drawLotusFlower(ctx, p2[0], p2[1], tipAngle, stem.size, stem.brightness);
+    } else if (stem.kind === 'cup') {
+      drawCupFlower(ctx, p2[0], p2[1], tipAngle, stem.size, stem.brightness);
+    } else {
+      // Bud
+      drawSlenderLeaf(ctx, p2[0], p2[1], tipAngle, stem.size, stem.size * 0.32, stem.brightness);
+    }
   });
 
   ctx.restore();
@@ -487,7 +426,7 @@ function drawEdgeLotus(
 
 export default function AmbientAsciiWorld({
   theme = 'sanctuary',
-  opacity = 0.6,
+  opacity = 0.62,
 }: AmbientAsciiWorldProps) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
 
@@ -557,11 +496,7 @@ export default function AmbientAsciiWorld({
       offCtx.fillRect(0, 0, cols, rows);
 
       const tSec = reducedMotion ? 0 : now * 0.001;
-      if (theme === 'lotus') {
-        drawEdgeLotus(offCtx, cols, rows, tSec);
-      } else {
-        drawSanctuaryEdges(offCtx, cols, rows, tSec);
-      }
+      drawRightSideBouquet(offCtx, cols, rows, tSec);
 
       const imgData = offCtx.getImageData(0, 0, cols, rows).data;
       const ramp = theme === 'lotus' ? NUMERIC_RAMP : ASCII_RAMP;
@@ -582,25 +517,25 @@ export default function AmbientAsciiWorld({
           const px = c * cellW;
           const py = r * cellH;
 
-          // Keep center reading column completely clean
-          const centerDistNorm = Math.abs(px - w * 0.5) / (w * 0.5);
-          const edgeMask = isNarrow
-            ? smoothstep(0.58, 0.98, centerDistNorm) * 0.45
-            : smoothstep(0.32, 0.64, centerDistNorm);
+          // Keep center & left content completely unobstructed; fade in cleanly on the right side
+          const xNorm = px / w;
+          const rightMask = isNarrow
+            ? smoothstep(0.62, 0.96, xNorm) * 0.42
+            : smoothstep(0.58, 0.84, xNorm);
 
-          if (edgeMask <= 0.01) continue;
+          if (rightMask <= 0.01) continue;
 
           const norm = lum / 255;
           const charIdx = Math.min(ramp.length - 1, Math.floor(norm * (ramp.length - 1)));
           const ch = ramp[charIdx];
           if (ch === ' ') continue;
 
-          let alpha = (0.16 + norm * 0.64) * opacity * edgeMask;
+          let alpha = (0.18 + norm * 0.66) * opacity * rightMask;
 
           if (pointer.active) {
             const pDist = Math.hypot(pointer.x - px, pointer.y - py);
             if (pDist < 120) {
-              alpha = Math.min(0.88, alpha + (1 - pDist / 120) * 0.24 * edgeMask);
+              alpha = Math.min(0.9, alpha + (1 - pDist / 120) * 0.25 * rightMask);
             }
           }
 
