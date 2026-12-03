@@ -431,31 +431,31 @@ function drawLeftWindsweptTree(
   tSec: number
 ) {
   const scale = Math.max(w / 1280, h / 720);
-  const wind = Math.sin(tSec * 0.65) * 7 + Math.sin(tSec * 1.3) * 2.5;
+  const wind = Math.sin(tSec * 0.65) * 9 + Math.sin(tSec * 1.3) * 3;
 
   ctx.save();
-  ctx.translate(0, h + 6);
+  ctx.translate(0, h + 10);
   ctx.scale(scale, scale);
 
-  // 1. Grounded root flare & base
+  // 1. Wide, rugged grounded root flare & exposed surface roots
   ctx.beginPath();
-  ctx.moveTo(-10, 0);
-  ctx.quadraticCurveTo(35, -8, 65, -45);
-  ctx.quadraticCurveTo(95, -8, 175, 0);
+  ctx.moveTo(-15, 0);
+  ctx.quadraticCurveTo(30, -14, 72, -62);
+  ctx.quadraticCurveTo(118, -14, 240, 0);
   ctx.closePath();
-  ctx.fillStyle = 'rgb(175,175,175)';
+  ctx.fillStyle = 'rgb(185,185,185)';
   ctx.fill();
 
-  // Helper to draw organic tapered gnarled branch
+  // Helper for organic tapered gnarled branches with slight bark irregularity
   const drawGnarledSegment = (
     p0: [number, number],
     p1: [number, number],
     p2: [number, number],
     w0: number,
     w1: number,
-    lum = 195
+    lum = 200
   ) => {
-    const steps = 20;
+    const steps = 22;
     for (let i = 0; i < steps; i++) {
       const t0 = i / steps;
       const t1 = (i + 1) / steps;
@@ -471,97 +471,164 @@ function drawLeftWindsweptTree(
     }
   };
 
-  // 2. Main S-curved trunk & lower-left gnarled stub
-  drawGnarledSegment([72, -12], [38, -85], [95 + wind * 0.15, -175], 28, 16, 200);
-  // Lower-left broken stub
-  drawGnarledSegment([52, -75], [32, -95], [16, -120], 12, 4, 170);
-  // Continuation of main trunk arching right
+  // 2. Massive S-curved trunk rising high
+  drawGnarledSegment([88, -16], [36, -125], [118 + wind * 0.15, -265], 42, 24, 205);
+  // Lower-left gnarled broken stub & sub-fork
+  drawGnarledSegment([56, -108], [30, -142], [12, -182], 18, 5, 178);
+  drawGnarledSegment([30, -144], [48, -162], [58, -186], 7, 2.5, 168);
+
+  // Main trunk continuing upward-right into the heart of the crown
   drawGnarledSegment(
-    [95 + wind * 0.15, -175],
-    [145 + wind * 0.3, -245],
-    [225 + wind * 0.55, -295],
-    16,
-    9,
-    205
+    [118 + wind * 0.15, -265],
+    [195 + wind * 0.3, -375],
+    [310 + wind * 0.55, -455],
+    24,
+    12,
+    210
   );
 
-  // 3. Major boughs & secondary limbs
-  // Upper-left crown bough
+  // 3. Complex multi-level boughs, limbs & bare windswept twigs
+  // Upper-left towering crown bough
   drawGnarledSegment(
-    [98 + wind * 0.15, -180],
-    [72 + wind * 0.25, -245],
-    [52 + wind * 0.45, -315],
-    11,
-    4.5,
-    190
+    [124 + wind * 0.15, -270],
+    [82 + wind * 0.28, -375],
+    [58 + wind * 0.5, -495],
+    16,
+    6,
+    195
   );
-  // Mid-left horizontal branch
+  // Left-reaching lower-crown limbs
   drawGnarledSegment(
-    [68 + wind * 0.25, -248],
-    [35 + wind * 0.35, -258],
-    [12 + wind * 0.5, -275],
-    6.5,
-    2.5,
-    180
-  );
-  // High central-right canopy bough
-  drawGnarledSegment(
-    [165 + wind * 0.35, -260],
-    [215 + wind * 0.5, -325],
-    [295 + wind * 0.8, -365],
+    [86 + wind * 0.25, -365],
+    [42 + wind * 0.35, -385],
+    [8 + wind * 0.5, -415],
     9,
     3,
-    195
+    185
   );
-  // Long sweeping right bough + delicate bare twigs (like the reference!)
   drawGnarledSegment(
-    [215 + wind * 0.5, -292],
-    [285 + wind * 0.7, -305],
-    [365 + wind * 1.0, -325],
-    8,
+    [68 + wind * 0.4, -445],
+    [35 + wind * 0.5, -468],
+    [12 + wind * 0.6, -495],
+    6.5,
+    2,
+    180
+  );
+  // Inner-left forked twigs
+  drawGnarledSegment(
+    [102 + wind * 0.25, -345],
+    [138 + wind * 0.38, -425],
+    [155 + wind * 0.55, -525],
+    10,
+    3.5,
+    192
+  );
+
+  // High central canopy bough & forks
+  drawGnarledSegment(
+    [205 + wind * 0.32, -385],
+    [255 + wind * 0.48, -485],
+    [335 + wind * 0.75, -565],
+    13,
+    4,
+    200
+  );
+  drawGnarledSegment(
+    [258 + wind * 0.48, -485],
+    [225 + wind * 0.6, -545],
+    [195 + wind * 0.75, -590],
+    7.5,
     2.5,
-    195
+    190
   );
-  // Lower-right bare windswept twig
+
+  // Long sweeping right boughs
   drawGnarledSegment(
-    [235 + wind * 0.55, -288],
-    [310 + wind * 0.8, -265],
-    [395 + wind * 1.2, -245],
-    4.2,
+    [285 + wind * 0.5, -438],
+    [385 + wind * 0.72, -468],
+    [495 + wind * 1.0, -492],
+    11,
+    3,
+    198
+  );
+  drawGnarledSegment(
+    [375 + wind * 0.7, -465],
+    [435 + wind * 0.88, -512],
+    [510 + wind * 1.1, -545],
+    6,
+    2,
+    188
+  );
+
+  // Lower-right dramatic bare windswept branches & forked twigs (iconic reference silhouette)
+  drawGnarledSegment(
+    [265 + wind * 0.45, -420],
+    [365 + wind * 0.7, -395],
+    [485 + wind * 1.15, -372],
+    7,
+    1.8,
+    190
+  );
+  drawGnarledSegment(
+    [390 + wind * 0.75, -390],
+    [445 + wind * 0.95, -412],
+    [515 + wind * 1.2, -428],
+    3.2,
     1.2,
     180
   );
   drawGnarledSegment(
-    [325 + wind * 0.85, -262],
-    [360 + wind * 1.0, -275],
-    [390 + wind * 1.15, -282],
-    2.2,
+    [445 + wind * 0.95, -380],
+    [495 + wind * 1.1, -355],
+    [545 + wind * 1.3, -342],
+    2.4,
     1.0,
-    170
+    172
+  );
+  drawGnarledSegment(
+    [195 + wind * 0.35, -355],
+    [265 + wind * 0.55, -335],
+    [345 + wind * 0.85, -348],
+    6,
+    2,
+    182
   );
 
-  // 4. Dappled lacy foliage clouds (hundreds of tiny organic leaf clusters)
-  const foliagePads: Array<{ cx: number; cy: number; rx: number; ry: number; count: number; seed: number }> = [
-    // Left crown
-    { cx: 52, cy: -315, rx: 48, ry: 22, count: 42, seed: 11 },
-    { cx: 28, cy: -265, rx: 38, ry: 20, count: 32, seed: 23 },
-    { cx: 95, cy: -345, rx: 58, ry: 24, count: 52, seed: 37 },
-    // Center-top dense canopy
-    { cx: 165, cy: -365, rx: 72, ry: 28, count: 65, seed: 53 },
-    { cx: 235, cy: -355, rx: 68, ry: 26, count: 58, seed: 71 },
+  // 4. Dense, lacy, multi-layered foliage clouds (16 pads, ~850 fine leaf stipples)
+  const foliagePads: Array<{
+    cx: number;
+    cy: number;
+    rx: number;
+    ry: number;
+    count: number;
+    seed: number;
+  }> = [
+    // Left crown layers
+    { cx: 52, cy: -485, rx: 62, ry: 30, count: 65, seed: 11 },
+    { cx: 28, cy: -415, rx: 48, ry: 26, count: 48, seed: 23 },
+    { cx: 95, cy: -525, rx: 70, ry: 32, count: 72, seed: 37 },
+    { cx: 65, cy: -360, rx: 42, ry: 22, count: 38, seed: 41 },
+    // High central crown
+    { cx: 185, cy: -565, rx: 86, ry: 36, count: 95, seed: 53 },
+    { cx: 145, cy: -485, rx: 72, ry: 30, count: 75, seed: 61 },
+    { cx: 275, cy: -560, rx: 82, ry: 34, count: 88, seed: 71 },
+    { cx: 235, cy: -480, rx: 74, ry: 28, count: 72, seed: 79 },
     // Right windswept canopy layers
-    { cx: 305, cy: -355, rx: 62, ry: 22, count: 50, seed: 89 },
-    { cx: 355, cy: -325, rx: 48, ry: 18, count: 36, seed: 103 },
-    { cx: 265, cy: -305, rx: 52, ry: 18, count: 40, seed: 127 },
-    { cx: 145, cy: -305, rx: 45, ry: 18, count: 34, seed: 149 },
+    { cx: 365, cy: -535, rx: 80, ry: 30, count: 80, seed: 89 },
+    { cx: 445, cy: -515, rx: 68, ry: 24, count: 62, seed: 103 },
+    { cx: 505, cy: -495, rx: 48, ry: 18, count: 40, seed: 113 },
+    { cx: 345, cy: -445, rx: 66, ry: 22, count: 55, seed: 127 },
+    { cx: 415, cy: -430, rx: 54, ry: 20, count: 42, seed: 139 },
+    // Inner lower-crown pockets
+    { cx: 175, cy: -410, rx: 52, ry: 22, count: 42, seed: 149 },
+    { cx: 295, cy: -365, rx: 46, ry: 18, count: 34, seed: 163 },
   ];
 
   foliagePads.forEach((pad, pIdx) => {
-    const padSwayX = wind * (0.45 + pIdx * 0.05) + Math.sin(tSec * 1.2 + pIdx) * 3.5;
-    const padSwayY = Math.cos(tSec * 0.9 + pIdx) * 1.5;
+    const padSwayX = wind * (0.42 + pIdx * 0.04) + Math.sin(tSec * 1.15 + pIdx) * 4;
+    const padSwayY = Math.cos(tSec * 0.9 + pIdx) * 1.8;
 
     for (let i = 0; i < pad.count; i++) {
-      // Deterministic pseudo-random distribution inside ellipse
       const h1 = Math.sin(pad.seed * 12.9898 + i * 78.233) * 43758.5453;
       const h2 = Math.sin(pad.seed * 39.346 + i * 19.137) * 24634.6345;
       const r1 = h1 - Math.floor(h1);
@@ -571,11 +638,11 @@ function drawLeftWindsweptTree(
       const rad = Math.sqrt(r2);
       const lx = pad.cx + padSwayX + Math.cos(angle) * pad.rx * rad;
       const ly = pad.cy + padSwayY + Math.sin(angle) * pad.ry * rad;
-      const leafSize = 6 + (i % 5) * 2.2;
-      const bright = 0.55 + (1 - rad * 0.45) * 0.48;
-      const leafAngle = (r1 - 0.5) * 2.4 + Math.sin(tSec * 1.5 + i) * 0.12;
+      const leafSize = 5.5 + (i % 6) * 1.9;
+      const bright = 0.5 + (1 - rad * 0.45) * 0.52;
+      const leafAngle = (r1 - 0.5) * 2.6 + Math.sin(tSec * 1.5 + i) * 0.14;
 
-      drawSlenderLeaf(ctx, lx, ly, leafAngle, leafSize, leafSize * 0.45, bright);
+      drawSlenderLeaf(ctx, lx, ly, leafAngle, leafSize, leafSize * 0.46, bright);
     }
   });
 
@@ -680,7 +747,7 @@ export default function AmbientAsciiWorld({
           const xNorm = px / w;
           const leftMask = isNarrow
             ? (1 - smoothstep(0.04, 0.36, xNorm)) * 0.42
-            : 1 - smoothstep(0.18, 0.42, xNorm);
+            : 1 - smoothstep(0.24, 0.48, xNorm);
           const rightMask = isNarrow
             ? smoothstep(0.64, 0.96, xNorm) * 0.42
             : smoothstep(0.58, 0.84, xNorm);
