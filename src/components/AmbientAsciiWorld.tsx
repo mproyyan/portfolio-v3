@@ -686,6 +686,41 @@ export default function AmbientAsciiWorld({
     };
     mq.addEventListener('change', onMotionChange);
 
+    // 3 yellow fireflies: 1 on the left (near tree), 2 on the right (near flowers)
+    interface Firefly {
+      side: 'left' | 'right';
+      nx: number; // normalized x 0..1
+      ny: number; // normalized y 0..1
+      vx: number;
+      vy: number;
+      tx: number;
+      ty: number;
+      phase: number;
+      pulseSpeed: number;
+    }
+
+    const randomInRange = (min: number, max: number) => min + Math.random() * (max - min);
+    const pickTarget = (side: 'left' | 'right'): [number, number] =>
+      side === 'left'
+        ? [randomInRange(0.06, 0.32), randomInRange(0.22, 0.78)]
+        : [randomInRange(0.68, 0.94), randomInRange(0.22, 0.82)];
+
+    const fireflies: Firefly[] = (['left', 'right', 'right'] as const).map((side, idx) => {
+      const [x0, y0] = pickTarget(side);
+      const [tx, ty] = pickTarget(side);
+      return {
+        side,
+        nx: x0,
+        ny: y0,
+        vx: 0,
+        vy: 0,
+        tx,
+        ty,
+        phase: idx * 2.1 + Math.random() * 2,
+        pulseSpeed: 1.4 + idx * 0.35,
+      };
+    });
+
     let rafId = 0;
     let lastFrameTime = 0;
 
@@ -773,6 +808,62 @@ export default function AmbientAsciiWorld({
           ctx.fillText(ch, px, py);
         }
       }
+
+      // Draw 3 warm yellow fireflies (1 left, 2 right)
+      fireflies.forEach((ff) => {
+        if (!reducedMotion) {
+          const dx = ff.tx - ff.nx;
+          const dy = ff.ty - ff.ny;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.03) {
+            const [ntx, nty] = pickTarget(ff.side);
+            ff.tx = ntx;
+            ff.ty = nty;
+          } else {
+            ff.vx += (dx / dist) * 0.00018 + (Math.random() - 0.5) * 0.00012;
+            ff.vy += (dy / dist) * 0.00018 + (Math.random() - 0.5) * 0.00012;
+          }
+
+          // Gentle damping & speed cap for calm organic flight
+          ff.vx *= 0.96;
+          ff.vy *= 0.96;
+          const speed = Math.hypot(ff.vx, ff.vy);
+          if (speed > 0.0022) {
+            ff.vx = (ff.vx / speed) * 0.0022;
+            ff.vy = (ff.vy / speed) * 0.0022;
+          }
+
+          ff.nx += ff.vx;
+          ff.ny += ff.vy;
+
+          // Keep each firefly within its designated side bounds
+          const minX = ff.side === 'left' ? 0.04 : 0.66;
+          const maxX = ff.side === 'left' ? 0.34 : 0.96;
+          ff.nx = Math.max(minX, Math.min(maxX, ff.nx));
+          ff.ny = Math.max(0.15, Math.min(0.88, ff.ny));
+        }
+
+        const fx = ff.nx * w;
+        const fy = ff.ny * h;
+        const pulse = reducedMotion
+          ? 0.85
+          : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * ff.pulseSpeed + ff.phase));
+
+        // Soft warm yellow outer glow
+        const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, 18);
+        glow.addColorStop(0, `rgba(253, 224, 71, ${(0.55 * pulse).toFixed(2)})`);
+        glow.addColorStop(0.45, `rgba(250, 204, 21, ${(0.22 * pulse).toFixed(2)})`);
+        glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 18, 0, Math.PI * 2);
+        ctx.fill();
+
+        // Crisp yellow ASCII/dot core
+        ctx.fillStyle = `rgba(254, 240, 138, ${(0.6 + 0.4 * pulse).toFixed(2)})`;
+        ctx.font = '11px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillText('*', fx - 3, fy - 5);
+      });
     };
 
     rafId = window.requestAnimationFrame(render);
