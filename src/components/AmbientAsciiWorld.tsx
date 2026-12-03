@@ -845,6 +845,26 @@ export default function AmbientAsciiWorld({
 
         const fx = ff.nx * w;
         const fy = ff.ny * h;
+
+        // Depth oscillation: z < 0 means behind trees/flowers; z >= 0 means in front
+        const z = reducedMotion ? 1 : Math.sin(tSec * 0.45 + ff.phase * 1.7);
+        if (z < 0) {
+          const fc = Math.max(0, Math.min(cols - 1, Math.floor(fx / cellW)));
+          const fr = Math.max(0, Math.min(rows - 1, Math.floor(fy / cellH)));
+          let occluded = false;
+          for (let dr = -1; dr <= 1 && !occluded; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = Math.max(0, Math.min(rows - 1, fr + dr));
+              const nc = Math.max(0, Math.min(cols - 1, fc + dc));
+              if (imgData[(nr * cols + nc) * 4] >= 14) {
+                occluded = true;
+                break;
+              }
+            }
+          }
+          if (occluded) return;
+        }
+
         const pulse = reducedMotion
           ? 0.85
           : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * ff.pulseSpeed + ff.phase));
