@@ -2,7 +2,6 @@
 import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
 import GardenFilter, { type GardenNoteItem } from '../../components/GardenFilter';
-import AsciiGarden from '../../components/AsciiGarden';
 
 const rawNotes = (await getCollection('garden', ({ data }) => !data.draft)).sort((a, b) => {
   const dateA = a.data.tended ?? a.data.planted;
@@ -23,22 +22,21 @@ const notes: GardenNoteItem[] = rawNotes.map((n) => ({
 }));
 ---
 
-<BaseLayout title="Digital Garden — Nocturne Garden" description="Notes, essays, and half-formed thoughts.">
-  <section class="space-y-12">
-    <div class="grid gap-8 md:grid-cols-[1fr_260px] md:items-end">
-      <div class="space-y-4">
-        <h1 class="font-sans text-4xl font-medium tracking-[-0.04em] text-white sm:text-5xl">
-          Digital garden
-        </h1>
-        <p class="max-w-xl text-base leading-relaxed text-[#a1a1aa]">
-          An evolving collection of notes, technical sketches, and essays—tended over time from
-          seedlings to evergreen references.
-        </p>
-      </div>
-
-      <div class="hidden h-56 md:block">
-        <AsciiGarden client:load specimen="lotus" charset="numeric" />
-      </div>
+<BaseLayout
+  title="Digital Garden — Nocturne Garden"
+  description="Notes, essays, and half-formed thoughts."
+  worldTheme="lotus"
+  worldOpacity={0.42}
+>
+  <section class="mx-auto max-w-3xl space-y-12 py-10 sm:py-16">
+    <div class="space-y-4">
+      <h1 class="font-sans text-5xl font-medium tracking-[-0.045em] text-white sm:text-6xl">
+        Digital garden
+      </h1>
+      <p class="max-w-xl text-base leading-relaxed text-[#a1a1aa] sm:text-lg">
+        An evolving collection of notes, technical sketches, and essays—tended over time from
+        seedlings to evergreen references.
+      </p>
     </div>
 
     <GardenFilter client:load notes={notes} />

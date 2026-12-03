@@ -1,7 +1,6 @@
 ---
 import { getCollection, render } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import AsciiGarden from '../../components/AsciiGarden';
 
 export async function getStaticPaths() {
   const notes = await getCollection('garden', ({ data }) => !data.draft);
@@ -17,8 +16,13 @@ const { Content } = await render(note);
 const formatDate = (d: Date) => d.toISOString().slice(0, 10);
 ---
 
-<BaseLayout title={`${note.data.title} — Digital Garden`} description={note.data.description}>
-  <article class="mx-auto max-w-2xl">
+<BaseLayout
+  title={`${note.data.title} — Digital Garden`}
+  description={note.data.description}
+  worldTheme="lotus"
+  worldOpacity={0.28}
+>
+  <article class="mx-auto max-w-2xl py-10 sm:py-16">
     <a
       href="/garden"
       class="inline-block font-mono text-xs text-[#71717a] transition-colors hover:text-white"
@@ -62,13 +66,10 @@ const formatDate = (d: Date) => d.toISOString().slice(0, 10);
       <Content />
     </div>
 
-    <div class="mt-16 flex items-end justify-between border-t border-dotted border-[#27272a] pt-8">
-      <a href="/garden" class="font-mono text-xs text-[#71717a] transition-colors hover:text-white">
+    <div class="mt-16 border-t border-dotted border-[#27272a] pt-8 font-mono text-xs text-[#71717a]">
+      <a href="/garden" class="transition-colors hover:text-white">
         &lt;- Return to all notes
       </a>
-      <div class="h-32 w-36 opacity-75">
-        <AsciiGarden client:visible specimen="fern" />
-      </div>
     </div>
   </article>
 </BaseLayout>
