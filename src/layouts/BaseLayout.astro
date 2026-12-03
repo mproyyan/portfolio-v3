@@ -10,19 +10,17 @@ interface Props {
 }
 
 const {
-  title = 'Nocturne Garden — Portfolio & Digital Garden',
-  description = 'A monochrome ASCII digital garden and software engineering portfolio.',
+  title = 'Royyan — Portfolio & Digital Garden',
+  description = 'Personal portfolio, tech stack, experience, and digital garden.',
   worldTheme = 'sanctuary',
-  worldOpacity = 0.78,
+  worldOpacity = 0.55,
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
 
 const navLinks = [
-  { href: '/', label: 'Home', match: (p: string) => p === '/' },
   { href: '/projects', label: 'Projects', match: (p: string) => p.startsWith('/projects') },
-  { href: '/garden', label: 'Garden', match: (p: string) => p.startsWith('/garden') },
-  { href: '/about', label: 'About', match: (p: string) => p.startsWith('/about') },
+  { href: '/garden', label: 'Blog', match: (p: string) => p.startsWith('/garden') },
 ];
 ---
 
@@ -40,20 +38,21 @@ const navLinks = [
       rel="stylesheet"
     />
   </head>
-  <body class="relative flex min-h-screen flex-col bg-[#080809] text-[#f5f5f5]">
-    <!-- Monumental full-viewport living ASCII botanical background -->
+  <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
+    <!-- Subtle ASCII botanical art framing left & right edges -->
     <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
 
     <header class="relative z-20">
-      <div class="mx-auto flex max-w-6xl items-center justify-between px-6 py-7 sm:px-10">
+      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-7 sm:px-10">
         <a
           href="/"
-          class="font-mono text-xs tracking-wide text-[#a1a1aa] transition-colors hover:text-white"
+          aria-label="Home"
+          class="font-mono text-sm tracking-tight text-[#a1a1aa] transition-colors hover:text-white"
         >
-          nocturne.garden <span class="text-[#52525b]">/ 2026</span>
+          ~/royyan
         </a>
 
-        <nav aria-label="Primary" class="flex items-center gap-6 text-sm sm:gap-8">
+        <nav aria-label="Primary" class="flex items-center gap-7 text-sm">
           {
             navLinks.map((link) => {
               const active = link.match(pathname);
@@ -62,7 +61,7 @@ const navLinks = [
                   href={link.href}
                   class:list={[
                     'transition-colors',
-                    active ? 'font-medium text-white' : 'text-[#71717a] hover:text-white',
+                    active ? 'font-medium text-white' : 'text-[#8e8e93] hover:text-white',
                   ]}
                 >
                   {link.label}
@@ -74,26 +73,13 @@ const navLinks = [
       </div>
     </header>
 
-    <main class="relative z-10 mx-auto w-full max-w-6xl flex-1 px-6 sm:px-10">
+    <main class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
       <slot />
     </main>
 
-    <footer class="relative z-10 mt-28">
-      <div class="mx-auto max-w-6xl px-6 sm:px-10">
-        <div class="flex flex-col gap-4 border-t border-dotted border-[#27272a] py-8 font-mono text-xs text-[#71717a] sm:flex-row sm:items-center sm:justify-between">
-          <span>Portfolio &amp; Digital Garden · 2026</span>
-          <div class="flex items-center gap-6">
-            <a href="https://github.com" target="_blank" rel="noreferrer" class="transition-colors hover:text-white">
-              GitHub
-            </a>
-            <a href="/garden" class="transition-colors hover:text-white">
-              Garden
-            </a>
-            <a href="/about" class="transition-colors hover:text-white">
-              Colophon
-            </a>
-          </div>
-        </div>
+    <footer class="relative z-10 mt-auto">
+      <div class="mx-auto max-w-2xl px-6 pb-10 pt-6 font-mono text-xs text-[#52525b]">
+        <span>2026 © Royyan · tended in monochrome</span>
       </div>
     </footer>
   </body>
