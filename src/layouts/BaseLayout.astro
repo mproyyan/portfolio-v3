@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import AmbientAsciiWorld, { type WorldTheme } from '../components/AmbientAsciiWorld';
+import FooterFlora from '../components/FooterFlora';
 
 interface Props {
   title?: string;
@@ -77,10 +78,11 @@ const navLinks = [
       <slot />
     </main>
 
-    <footer class="relative z-10 mt-auto">
-      <div class="mx-auto max-w-2xl px-6 pb-10 pt-6 font-mono text-xs text-[#52525b]">
+    <footer class="relative z-10 mt-auto w-full overflow-hidden">
+      <div class="mx-auto max-w-2xl px-6 pb-4 pt-6 font-mono text-xs text-[#52525b]">
         <span>2026 © Royyan · tended in monochrome</span>
       </div>
+      <FooterFlora client:visible />
     </footer>
   </body>
 </html>
