@@ -269,6 +269,35 @@ export default function FooterFlora() {
     };
     mq.addEventListener('change', onMotionChange);
 
+    // 3 randomly wandering yellow fireflies across the footer meadow
+    interface FooterFirefly {
+      nx: number;
+      ny: number;
+      vx: number;
+      vy: number;
+      tx: number;
+      ty: number;
+      phase: number;
+      pulseSpeed: number;
+    }
+
+    const rand = (min: number, max: number) => min + Math.random() * (max - min);
+    const pickTarget = (): [number, number] => [rand(0.05, 0.95), rand(0.14, 0.84)];
+
+    const fireflies: FooterFirefly[] = [0, 1, 2].map((idx) => {
+      const [tx, ty] = pickTarget();
+      return {
+        nx: rand(0.1 + idx * 0.28, 0.32 + idx * 0.28),
+        ny: rand(0.2, 0.75),
+        vx: 0,
+        vy: 0,
+        tx,
+        ty,
+        phase: idx * 2.2 + Math.random() * 2,
+        pulseSpeed: 1.45 + idx * 0.3,
+      };
+    });
+
     let rafId = 0;
     let lastFrameTime = 0;
 
@@ -410,6 +439,74 @@ export default function FooterFlora() {
           ctx.fillText(ch, c * cellW, r * cellH);
         }
       }
+
+      // Draw 3 randomly wandering yellow fireflies (occluded when behind footer flora)
+      fireflies.forEach((ff) => {
+        if (!reducedMotion) {
+          const dx = ff.tx - ff.nx;
+          const dy = ff.ty - ff.ny;
+          const dist = Math.hypot(dx, dy);
+          if (dist < 0.04) {
+            const [ntx, nty] = pickTarget();
+            ff.tx = ntx;
+            ff.ty = nty;
+          } else {
+            ff.vx += (dx / dist) * 0.00028 + (Math.random() - 0.5) * 0.00018;
+            ff.vy += (dy / dist) * 0.00055 + (Math.random() - 0.5) * 0.00035;
+          }
+
+          ff.vx *= 0.95;
+          ff.vy *= 0.95;
+          const maxV = 0.0032;
+          const sp = Math.hypot(ff.vx, ff.vy);
+          if (sp > maxV) {
+            ff.vx = (ff.vx / sp) * maxV;
+            ff.vy = (ff.vy / sp) * maxV;
+          }
+
+          ff.nx = Math.max(0.03, Math.min(0.97, ff.nx + ff.vx));
+          ff.ny = Math.max(0.12, Math.min(0.88, ff.ny + ff.vy));
+        }
+
+        const fx = ff.nx * rect.width;
+        const fy = ff.ny * rect.height;
+
+        // Depth oscillation: z < 0 means behind footer grass/flowers
+        const z = reducedMotion ? 1 : Math.sin(tSec * 0.5 + ff.phase * 1.6);
+        if (z < 0) {
+          const fc = Math.max(0, Math.min(cols - 1, Math.floor(fx / cellW)));
+          const fr = Math.max(0, Math.min(rows - 1, Math.floor(fy / cellH)));
+          let occluded = false;
+          for (let dr = -1; dr <= 1 && !occluded; dr++) {
+            for (let dc = -1; dc <= 1; dc++) {
+              const nr = Math.max(0, Math.min(rows - 1, fr + dr));
+              const nc = Math.max(0, Math.min(cols - 1, fc + dc));
+              if (imgData[(nr * cols + nc) * 4] >= 18) {
+                occluded = true;
+                break;
+              }
+            }
+          }
+          if (occluded) return;
+        }
+
+        const pulse = reducedMotion
+          ? 0.85
+          : 0.35 + 0.65 * (0.5 + 0.5 * Math.sin(tSec * ff.pulseSpeed + ff.phase));
+
+        const glow = ctx.createRadialGradient(fx, fy, 0, fx, fy, 16);
+        glow.addColorStop(0, `rgba(253, 224, 71, ${(0.55 * pulse).toFixed(2)})`);
+        glow.addColorStop(0.45, `rgba(250, 204, 21, ${(0.22 * pulse).toFixed(2)})`);
+        glow.addColorStop(1, 'rgba(250, 204, 21, 0)');
+        ctx.fillStyle = glow;
+        ctx.beginPath();
+        ctx.arc(fx, fy, 16, 0, Math.PI * 2);
+        ctx.fill();
+
+        ctx.fillStyle = `rgba(254, 240, 138, ${(0.6 + 0.4 * pulse).toFixed(2)})`;
+        ctx.font = '10.5px "IBM Plex Mono", ui-monospace, monospace';
+        ctx.fillText('*', fx - 3, fy - 5);
+      });
     };
 
     rafId = window.requestAnimationFrame(render);
