@@ -354,10 +354,10 @@ function drawRightSideBouquet(
   h: number,
   tSec: number
 ) {
-  const scale = Math.max(w / 1280, h / 720);
+  const scale = Math.max(w / 1280, h / 720) * 0.7;
 
   ctx.save();
-  ctx.translate(w, h + 12);
+  ctx.translate(w, h + 8);
   ctx.scale(scale, scale);
 
   BOUQUET_STEMS.forEach((stem) => {
