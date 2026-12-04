@@ -51,7 +51,7 @@ const navLinks = [
     <!-- Subtle ASCII botanical art framing left & right edges -->
     <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
 
-    <header class="relative z-20">
+    <header id="page-header" class="relative z-20">
       <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-7 sm:px-10">
         <a
           href="/"
@@ -108,8 +108,11 @@ const navLinks = [
         window.scrollTo(0, maxScroll);
 
         let cancelled = false;
+        let holdTimer = 0;
         const cancelAutoScroll = () => {
           cancelled = true;
+          if (holdTimer) window.clearTimeout(holdTimer);
+          root.classList.remove('rising-from-footer');
           root.style.scrollBehavior = prevBehavior;
         };
 
@@ -117,7 +120,9 @@ const navLinks = [
         window.addEventListener('touchstart', cancelAutoScroll, { once: true, passive: true });
         window.addEventListener('keydown', cancelAutoScroll, { once: true, passive: true });
 
-        requestAnimationFrame(() => {
+        // Pause briefly at the bottom so the initial view showcases the garden & footer flora
+        holdTimer = window.setTimeout(() => {
+          if (cancelled) return;
           root.classList.remove('rising-from-footer');
 
           if (maxScroll <= 0) {
@@ -125,15 +130,16 @@ const navLinks = [
             return;
           }
 
-          const duration = Math.min(1250, Math.max(750, maxScroll * 0.45));
+          const duration = Math.min(1650, Math.max(1050, maxScroll * 0.6));
           const startTime = performance.now();
-          const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+          const easeInOutCubic = (t) =>
+            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 
           const step = (now) => {
             if (cancelled) return;
             const elapsed = now - startTime;
             const progress = Math.min(1, elapsed / duration);
-            const eased = easeOutCubic(progress);
+            const eased = easeInOutCubic(progress);
             window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
 
             if (progress < 1) {
@@ -144,7 +150,7 @@ const navLinks = [
           };
 
           requestAnimationFrame(step);
-        });
+        }, 850);
       })();
     </script>
   </body>
