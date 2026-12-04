@@ -175,69 +175,171 @@ function drawRightHangingPlumBranch(
     }
   };
 
-  // Main S-curved hanging branch (ends around y=460 so it hangs ~65% down, never hitting bottom)
-  drawSumiSegment([-110, -10], [-140 + wind * 0.12, 85], [-205 + wind * 0.25, 165], 24, 15, 200);
+  // Main S-curved hanging branch
+  drawSumiSegment([-110, -10], [-140 + wind * 0.12, 85], [-205 + wind * 0.25, 165], 24, 15, 205);
   drawSumiSegment(
     [-205 + wind * 0.25, 165],
     [-110 + wind * 0.38, 250],
     [-215 + wind * 0.55, 350],
     15,
     10,
-    195
+    200
   );
   drawSumiSegment(
     [-215 + wind * 0.55, 350],
     [-155 + wind * 0.72, 415],
-    [-45 + wind * 0.95, 365],
+    [-40 + wind * 0.95, 360],
     10,
-    3.5,
-    190
+    3,
+    195
   );
 
-  // Left-sweeping upper branch + drooping twig
+  // Upper-left sweeping bough + 3 forked sub-twigs
   drawSumiSegment(
     [-200 + wind * 0.25, 160],
     [-290 + wind * 0.45, 190],
-    [-380 + wind * 0.75, 285],
+    [-390 + wind * 0.78, 290],
     9.5,
-    2.5,
-    188
+    2.2,
+    192
+  );
+  drawSumiSegment(
+    [-270 + wind * 0.4, 188],
+    [-315 + wind * 0.55, 225],
+    [-335 + wind * 0.72, 285],
+    5,
+    1.6,
+    185
+  );
+  drawSumiSegment(
+    [-315 + wind * 0.52, 215],
+    [-365 + wind * 0.7, 215],
+    [-415 + wind * 0.88, 238],
+    3.8,
+    1.3,
+    178
+  );
+  drawSumiSegment(
+    [-235 + wind * 0.32, 175],
+    [-255 + wind * 0.45, 225],
+    [-240 + wind * 0.62, 278],
+    4.2,
+    1.4,
+    180
   );
 
-  // Upper-right short gnarled twig
+  // Upper-right gnarled twigs & forks
   drawSumiSegment(
     [-130 + wind * 0.15, 78],
     [-70 + wind * 0.28, 105],
-    [-40 + wind * 0.45, 175],
+    [-38 + wind * 0.45, 185],
     7,
-    2.2,
-    185
+    2.0,
+    188
+  );
+  drawSumiSegment(
+    [-85 + wind * 0.22, 102],
+    [-55 + wind * 0.35, 88],
+    [-22 + wind * 0.5, 108],
+    4,
+    1.4,
+    178
+  );
+  drawSumiSegment(
+    [-165 + wind * 0.18, 125],
+    [-210 + wind * 0.28, 118],
+    [-245 + wind * 0.4, 142],
+    4.5,
+    1.4,
+    176
   );
 
-  // Lower trailing twigs hanging downward
+  // Mid-section horizontal & crooked twigs
+  drawSumiSegment(
+    [-168 + wind * 0.4, 268],
+    [-115 + wind * 0.56, 278],
+    [-68 + wind * 0.76, 292],
+    5,
+    1.6,
+    185
+  );
+  drawSumiSegment(
+    [-115 + wind * 0.56, 278],
+    [-95 + wind * 0.68, 255],
+    [-62 + wind * 0.82, 248],
+    3,
+    1.2,
+    175
+  );
+  drawSumiSegment(
+    [-192 + wind * 0.48, 325],
+    [-248 + wind * 0.65, 310],
+    [-295 + wind * 0.84, 342],
+    4.8,
+    1.5,
+    182
+  );
+
+  // Lower right upward-flicked fine twigs
+  drawSumiSegment(
+    [-110 + wind * 0.78, 392],
+    [-65 + wind * 0.9, 365],
+    [-18 + wind * 1.05, 325],
+    4,
+    1.3,
+    182
+  );
+  drawSumiSegment(
+    [-95 + wind * 0.82, 388],
+    [-65 + wind * 0.95, 415],
+    [-42 + wind * 1.1, 442],
+    3.2,
+    1.2,
+    175
+  );
+
+  // Lower trailing weeping twigs hanging downward & forking
   drawSumiSegment(
     [-200 + wind * 0.58, 365],
     [-245 + wind * 0.8, 435],
-    [-275 + wind * 1.05, 515],
+    [-278 + wind * 1.05, 520],
     5.5,
-    1.8,
-    185
+    1.6,
+    188
+  );
+  drawSumiSegment(
+    [-238 + wind * 0.75, 432],
+    [-218 + wind * 0.9, 478],
+    [-212 + wind * 1.05, 535],
+    3.4,
+    1.3,
+    178
+  );
+  drawSumiSegment(
+    [-185 + wind * 0.6, 378],
+    [-142 + wind * 0.82, 445],
+    [-85 + wind * 1.02, 505],
+    4.8,
+    1.5,
+    182
+  );
+  drawSumiSegment(
+    [-142 + wind * 0.82, 445],
+    [-158 + wind * 0.92, 488],
+    [-145 + wind * 1.05, 525],
+    2.8,
+    1.2,
+    174
   );
 
-  // Balanced 5-petal plum blossoms proportional to the branch (matching reference)
+  // Sparse, intentional 5-petal plum blossoms (letting the complex twigs lead)
   const blossoms: Array<{ x: number; y: number; r: number; rot: number; swayMul: number }> = [
-    { x: -175, y: 65, r: 26, rot: 0.2, swayMul: 0.16 },
-    { x: -135, y: 125, r: 28, rot: 1.1, swayMul: 0.25 },
-    { x: -58, y: 185, r: 30, rot: 0.6, swayMul: 0.45 },
-    { x: -245, y: 190, r: 28, rot: 1.7, swayMul: 0.35 },
-    { x: -315, y: 230, r: 30, rot: 0.4, swayMul: 0.55 },
-    { x: -375, y: 285, r: 27, rot: 2.1, swayMul: 0.75 },
-    { x: -140, y: 272, r: 27, rot: 0.9, swayMul: 0.5 },
-    { x: -215, y: 350, r: 33, rot: 1.5, swayMul: 0.6 },
-    { x: -100, y: 382, r: 29, rot: 0.3, swayMul: 0.85 },
-    { x: -45, y: 368, r: 24, rot: 2.0, swayMul: 0.95 },
-    { x: -235, y: 440, r: 28, rot: 1.1, swayMul: 0.78 },
-    { x: -275, y: 510, r: 30, rot: 0.8, swayMul: 1.05 },
+    { x: -162, y: 92, r: 27, rot: 0.2, swayMul: 0.18 },
+    { x: -315, y: 228, r: 29, rot: 0.5, swayMul: 0.55 },
+    { x: -95, y: 286, r: 26, rot: 1.3, swayMul: 0.68 },
+    { x: -208, y: 352, r: 32, rot: 1.5, swayMul: 0.6 },
+    { x: -58, y: 368, r: 26, rot: 0.3, swayMul: 0.9 },
+    { x: -272, y: 505, r: 28, rot: 0.9, swayMul: 1.02 },
   ];
 
   blossoms.forEach((bl, idx) => {
@@ -245,6 +347,25 @@ function drawRightHangingPlumBranch(
     const by = bl.y + Math.cos(tSec * 0.9 + idx) * 2;
     const rot = bl.rot + Math.sin(tSec * 0.8 + idx) * 0.08;
     drawPlumBlossom(ctx, bx, by, bl.r, rot, 1.0);
+  });
+
+  // Tiny closed buds & ink specks along the twigs
+  const buds: Array<[number, number, number, number]> = [
+    [-42, 178, 4.5, 0.45],
+    [-382, 286, 4.5, 0.76],
+    [-288, 338, 4, 0.82],
+    [-22, 326, 4, 1.04],
+    [-92, 498, 4.5, 1.0],
+    [-212, 528, 4, 1.04],
+  ];
+
+  buds.forEach(([bx, by, br, sm], idx) => {
+    const dx = wind * sm + Math.sin(tSec * 1.0 + idx) * 2.5;
+    const dy = Math.cos(tSec * 0.85 + idx) * 2;
+    ctx.beginPath();
+    ctx.arc(bx + dx, by + dy, br, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgb(215,215,215)';
+    ctx.fill();
   });
 
   ctx.restore();
