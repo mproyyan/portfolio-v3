@@ -22,42 +22,43 @@
     -moz-osx-font-smoothing: grayscale;
   }
 
-  html.garden-intro,
-  html.garden-intro body {
-    overflow: hidden;
-    height: 100vh;
-  }
-
-  #page-content {
-    will-change: transform;
-  }
-
-  html.garden-intro #page-content {
-    transform: translate3d(0, 100vh, 0);
-  }
-
-  html.garden-intro.garden-rising #page-content {
-    transform: translate3d(0, 0, 0);
-    transition: transform 1300ms cubic-bezier(0.22, 1, 0.36, 1);
-  }
-
-  html.garden-intro #page-footer {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    z-index: 20;
-  }
-
-  html.garden-intro.garden-footer-exit #page-footer {
-    transform: translate3d(0, 100%, 0);
-    transition: transform 350ms ease-in;
-  }
-
   ::selection {
     background-color: #f5f5f5;
     color: #050505;
   }
+}
+
+/* Garden intro transition (unlayered so it overrides Tailwind utility classes) */
+html.garden-intro,
+html.garden-intro body {
+  overflow: hidden;
+  height: 100vh;
+}
+
+#page-content {
+  will-change: transform;
+}
+
+html.garden-intro #page-content {
+  transform: translate3d(0, 100vh, 0);
+}
+
+html.garden-intro.garden-rising #page-content {
+  transform: translate3d(0, 0, 0);
+  transition: transform 1300ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+html.garden-intro #page-footer {
+  position: fixed;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  z-index: 20;
+}
+
+html.garden-intro.garden-footer-exit #page-footer {
+  transform: translate3d(0, 100%, 0);
+  transition: transform 350ms ease-in;
 }
 
 /* Monochrome editorial prose for Digital Garden notes */
