@@ -27,6 +27,14 @@
     will-change: transform;
   }
 
+  html.rising-from-footer #page-footer {
+    position: fixed;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    z-index: 20;
+  }
+
   html.rising-from-footer #page-main {
     transform: translate3d(0, 100vh, 0);
   }
