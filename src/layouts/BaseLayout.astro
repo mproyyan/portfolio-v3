@@ -50,6 +50,11 @@ const navLinks = [
   <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
     <!-- Subtle ASCII botanical art framing left & right edges -->
     <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
+    <canvas
+      id="intro-moon"
+      aria-hidden="true"
+      class="pointer-events-none fixed inset-0 z-[5] hidden h-screen w-screen"
+    ></canvas>
 
     <div id="page-stage" class="relative z-10 flex min-h-screen flex-1 flex-col overflow-hidden">
       <div id="page-content" class="relative z-10 flex flex-1 flex-col">
@@ -103,6 +108,7 @@ const navLinks = [
         if (!root.classList.contains('garden-intro')) return;
 
         const contentEl = document.getElementById('page-content');
+        const moonCanvas = document.getElementById('intro-moon');
         const prevBehavior = root.style.scrollBehavior;
         root.style.scrollBehavior = 'auto';
 
@@ -113,6 +119,95 @@ const navLinks = [
         if (contentEl) {
           contentEl.style.transform = `translate3d(0, ${startOffset}px, 0)`;
           contentEl.style.visibility = 'visible';
+        }
+
+        // Render & animate blue-white ASCII moon
+        const MOON_RAMP = ' .,:;+*#%@';
+        const drawMoon = (mProgress) => {
+          if (!moonCanvas || !(moonCanvas instanceof HTMLCanvasElement)) return;
+          const ctx = moonCanvas.getContext('2d');
+          if (!ctx) return;
+
+          const w = window.innerWidth;
+          const h = window.innerHeight;
+          const dpr = Math.min(window.devicePixelRatio || 1, 2);
+          if (moonCanvas.width !== Math.floor(w * dpr) || moonCanvas.height !== Math.floor(h * dpr)) {
+            moonCanvas.width = Math.floor(w * dpr);
+            moonCanvas.height = Math.floor(h * dpr);
+          }
+
+          ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+          ctx.clearRect(0, 0, w, h);
+
+          if (mProgress >= 1) return;
+
+          // Natural curved celestial arc upward and off the top edge
+          const easeArc = 1 - Math.pow(1 - mProgress, 2.2);
+          const baseX = w * 0.5;
+          const baseY = h * 0.25;
+          const cx = baseX + Math.sin(easeArc * Math.PI * 0.85) * Math.min(90, w * 0.08);
+          const cy = baseY - easeArc * (baseY + 95);
+          const fadeOut = mProgress > 0.72 ? 1 - (mProgress - 0.72) / 0.28 : 1;
+
+          const radius = w < 640 ? 44 : 58;
+
+          // Soft cool blue-white moonlight halo
+          const halo = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius * 2.1);
+          halo.addColorStop(0, `rgba(186, 230, 253, ${(0.16 * fadeOut).toFixed(3)})`);
+          halo.addColorStop(0.5, `rgba(125, 211, 252, ${(0.06 * fadeOut).toFixed(3)})`);
+          halo.addColorStop(1, 'rgba(125, 211, 252, 0)');
+          ctx.fillStyle = halo;
+          ctx.beginPath();
+          ctx.arc(cx, cy, radius * 2.1, 0, Math.PI * 2);
+          ctx.fill();
+
+          const cellW = 7;
+          const cellH = 11;
+          ctx.font = '10px "IBM Plex Mono", ui-monospace, monospace';
+          ctx.textBaseline = 'top';
+
+          const cols = Math.ceil((radius * 2) / cellW);
+          const rows = Math.ceil((radius * 2) / cellH);
+
+          for (let r = -rows / 2; r <= rows / 2; r++) {
+            for (let c = -cols / 2; c <= cols / 2; c++) {
+              const px = cx + c * cellW;
+              const py = cy + r * cellH;
+              const nx = (px - cx) / radius;
+              const ny = (py - cy) / radius;
+              const d2 = nx * nx + ny * ny;
+              if (d2 > 1) continue;
+
+              const nz = Math.sqrt(1 - d2);
+              // Moonlight from upper-left + subtle lunar crater texture
+              const diffuse = Math.max(0.18, nx * -0.42 + ny * -0.42 + nz * 0.8);
+              const craters =
+                Math.sin(nx * 8.5) * Math.cos(ny * 8.5) * 0.14 +
+                Math.sin(nx * 16 + ny * 13) * 0.08;
+              const lum = Math.max(0.08, Math.min(1, diffuse + craters));
+
+              const charIdx = Math.min(
+                MOON_RAMP.length - 1,
+                Math.floor(lum * (MOON_RAMP.length - 1))
+              );
+              const ch = MOON_RAMP[charIdx];
+              if (ch === ' ') continue;
+
+              // Blue-white palette: bright white highlights, icy sky-blue midtones
+              const rCol = Math.round(135 + lum * 120);
+              const gCol = Math.round(205 + lum * 50);
+              const bCol = 255;
+              const alpha = (0.35 + lum * 0.65) * fadeOut;
+
+              ctx.fillStyle = `rgba(${rCol}, ${gCol}, ${bCol}, ${alpha.toFixed(2)})`;
+              ctx.fillText(ch, px, py);
+            }
+          }
+        };
+
+        if (moonCanvas) {
+          moonCanvas.classList.remove('hidden');
+          drawMoon(0);
         }
 
         let done = false;
@@ -126,6 +221,9 @@ const navLinks = [
             contentEl.style.transform = '';
             contentEl.style.visibility = '';
           }
+          if (moonCanvas) {
+            moonCanvas.classList.add('hidden');
+          }
           root.classList.remove('garden-intro');
           root.style.scrollBehavior = prevBehavior;
         };
@@ -134,11 +232,15 @@ const navLinks = [
         window.addEventListener('touchstart', cleanup, { once: true, passive: true });
         window.addEventListener('keydown', cleanup, { once: true, passive: true });
 
-        // Pause briefly at pure garden + footer view, then emerge & scroll up simultaneously
+        // Hold pure garden + blue-white moon view, then moon curves up FIRST followed by content
         holdTimer = window.setTimeout(() => {
           if (done) return;
 
-          const duration = maxScroll > 0 ? Math.min(1800, Math.max(1200, maxScroll * 0.6)) : 1050;
+          const moonLeadMs = 360;
+          const moonDuration = 1050;
+          const contentDuration =
+            maxScroll > 0 ? Math.min(1800, Math.max(1200, maxScroll * 0.6)) : 1050;
+          const totalDuration = Math.max(moonDuration, moonLeadMs + contentDuration);
           const startTime = performance.now();
           const easeInOutCubic = (t) =>
             t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -146,11 +248,16 @@ const navLinks = [
           const step = (now) => {
             if (done) return;
             const elapsed = now - startTime;
-            const progress = Math.min(1, elapsed / duration);
-            const eased = easeInOutCubic(progress);
 
-            // Content rises smoothly from below the footer (+100vh) to top (0)
-            // in exact sync with scrolling from maxScroll to 0
+            // 1. Moon moves first along a gentle upward curve and disappears at the top
+            const moonProgress = Math.min(1, elapsed / moonDuration);
+            drawMoon(moonProgress);
+
+            // 2. Content follows after moonLeadMs, rising from footer and scrolling to top
+            const contentElapsed = Math.max(0, elapsed - moonLeadMs);
+            const contentProgress = Math.min(1, contentElapsed / contentDuration);
+            const eased = easeInOutCubic(contentProgress);
+
             const yOffset = (1 - eased) * startOffset;
             if (contentEl) {
               contentEl.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
@@ -160,7 +267,7 @@ const navLinks = [
               window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
             }
 
-            if (progress < 1) {
+            if (elapsed < totalDuration) {
               requestAnimationFrame(step);
             } else {
               cleanup();
