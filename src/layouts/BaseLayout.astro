@@ -39,8 +39,11 @@ const navLinks = [
       rel="stylesheet"
     />
     <script is:inline>
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'scrollRestoration' in history) {
-        history.scrollRestoration = 'manual';
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration = 'manual';
+        }
+        document.documentElement.classList.add('garden-intro');
       }
     </script>
   </head>
@@ -48,100 +51,97 @@ const navLinks = [
     <!-- Subtle ASCII botanical art framing left & right edges -->
     <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
 
-    <header class="relative z-20">
-      <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-7 sm:px-10">
-        <a
-          href="/"
-          aria-label="Home"
-          class="font-mono text-sm tracking-tight text-[#a1a1aa] transition-colors hover:text-white"
-        >
-          ~/royyan
-        </a>
+    <div id="page-content" class="relative z-10 flex flex-1 flex-col">
+      <header class="relative z-20">
+        <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-7 sm:px-10">
+          <a
+            href="/"
+            aria-label="Home"
+            class="font-mono text-sm tracking-tight text-[#a1a1aa] transition-colors hover:text-white"
+          >
+            ~/royyan
+          </a>
 
-        <nav aria-label="Primary" class="flex items-center gap-7 text-sm">
-          {
-            navLinks.map((link) => {
-              const active = link.match(pathname);
-              return (
-                <a
-                  href={link.href}
-                  class:list={[
-                    'transition-colors',
-                    active ? 'font-medium text-white' : 'text-[#8e8e93] hover:text-white',
-                  ]}
-                >
-                  {link.label}
-                </a>
-              );
-            })
-          }
-        </nav>
-      </div>
-    </header>
+          <nav aria-label="Primary" class="flex items-center gap-7 text-sm">
+            {
+              navLinks.map((link) => {
+                const active = link.match(pathname);
+                return (
+                  <a
+                    href={link.href}
+                    class:list={[
+                      'transition-colors',
+                      active ? 'font-medium text-white' : 'text-[#8e8e93] hover:text-white',
+                    ]}
+                  >
+                    {link.label}
+                  </a>
+                );
+              })
+            }
+          </nav>
+        </div>
+      </header>
 
-    <main class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
-      <slot />
-    </main>
+      <main class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
+        <slot />
+      </main>
+    </div>
 
-    <footer class="relative z-10 mt-auto w-full overflow-hidden">
+    <footer id="page-footer" class="relative z-20 mt-auto w-full overflow-hidden bg-gradient-to-t from-[#050505] via-[#050505]/95 to-transparent">
       <div class="mx-auto max-w-2xl px-6 pb-10 pt-6 font-mono text-xs text-[#52525b] sm:pb-12">
         <span>2026 © Royyan · tended in monochrome</span>
       </div>
-      <FooterFlora client:visible />
+      <FooterFlora client:load />
     </footer>
 
     <script is:inline>
       (function () {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-
         const root = document.documentElement;
-        const prevBehavior = root.style.scrollBehavior;
-        root.style.scrollBehavior = 'auto';
+        if (!root.classList.contains('garden-intro')) return;
 
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        if (maxScroll <= 0) {
-          root.style.scrollBehavior = prevBehavior;
-          return;
-        }
+        window.scrollTo(0, 0);
 
-        window.scrollTo(0, maxScroll);
-
-        let cancelled = false;
+        let done = false;
         let holdTimer = 0;
-        const cancelAutoScroll = () => {
-          cancelled = true;
+        let finishTimer = 0;
+        let releaseTimer = 0;
+
+        const cleanup = () => {
+          if (done) return;
+          done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
-          root.style.scrollBehavior = prevBehavior;
+          if (finishTimer) window.clearTimeout(finishTimer);
+          if (releaseTimer) window.clearTimeout(releaseTimer);
+          root.classList.remove('garden-intro', 'garden-rising', 'garden-footer-exit');
         };
 
-        window.addEventListener('wheel', cancelAutoScroll, { once: true, passive: true });
-        window.addEventListener('touchstart', cancelAutoScroll, { once: true, passive: true });
-        window.addEventListener('keydown', cancelAutoScroll, { once: true, passive: true });
+        window.addEventListener('wheel', cleanup, { once: true, passive: true });
+        window.addEventListener('touchstart', cleanup, { once: true, passive: true });
+        window.addEventListener('keydown', cleanup, { once: true, passive: true });
 
+        // Hold pure garden view for 800ms, then slide content up from behind the footer
         holdTimer = window.setTimeout(() => {
-          if (cancelled) return;
+          if (done) return;
+          root.classList.add('garden-rising');
 
-          const duration = Math.min(1500, Math.max(900, maxScroll * 0.55));
-          const startTime = performance.now();
-          const easeInOutCubic = (t) =>
-            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          finishTimer = window.setTimeout(() => {
+            if (done) return;
+            const contentEl = document.getElementById('page-content');
+            const footerEl = document.getElementById('page-footer');
+            const totalHeight =
+              (contentEl ? contentEl.scrollHeight : 0) + (footerEl ? footerEl.offsetHeight : 0);
 
-          const step = (now) => {
-            if (cancelled) return;
-            const elapsed = now - startTime;
-            const progress = Math.min(1, elapsed / duration);
-            const eased = easeInOutCubic(progress);
-            window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
-
-            if (progress < 1) {
-              requestAnimationFrame(step);
+            if (totalHeight > window.innerHeight + 8) {
+              // Long page: smoothly tuck pinned footer away before releasing into document bottom
+              root.classList.add('garden-footer-exit');
+              releaseTimer = window.setTimeout(cleanup, 360);
             } else {
-              root.style.scrollBehavior = prevBehavior;
+              // Short page: footer is already at the bottom, release seamlessly
+              cleanup();
             }
-          };
-
-          requestAnimationFrame(step);
-        }, 750);
+          }, 1320);
+        }, 800);
       })();
     </script>
   </body>
