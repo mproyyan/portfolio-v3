@@ -106,9 +106,14 @@ const navLinks = [
         const prevBehavior = root.style.scrollBehavior;
         root.style.scrollBehavior = 'auto';
 
-        // Start at the very bottom: only footer + left/right ASCII art visible
+        // Start at the very bottom: content pushed completely below viewport so only ASCII art shows
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const startOffset = maxScroll + window.innerHeight;
         window.scrollTo(0, maxScroll);
+        if (contentEl) {
+          contentEl.style.transform = `translate3d(0, ${startOffset}px, 0)`;
+          contentEl.style.visibility = 'visible';
+        }
 
         let done = false;
         let holdTimer = 0;
@@ -117,7 +122,10 @@ const navLinks = [
           if (done) return;
           done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
-          if (contentEl) contentEl.style.transform = '';
+          if (contentEl) {
+            contentEl.style.transform = '';
+            contentEl.style.visibility = '';
+          }
           root.classList.remove('garden-intro');
           root.style.scrollBehavior = prevBehavior;
         };
@@ -130,28 +138,26 @@ const navLinks = [
         holdTimer = window.setTimeout(() => {
           if (done) return;
 
-          const startOffset = window.innerHeight;
           const duration = maxScroll > 0 ? Math.min(1800, Math.max(1200, maxScroll * 0.6)) : 1050;
           const startTime = performance.now();
           const easeInOutCubic = (t) =>
             t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-          const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
           const step = (now) => {
             if (done) return;
             const elapsed = now - startTime;
             const progress = Math.min(1, elapsed / duration);
+            const eased = easeInOutCubic(progress);
 
-            // Content rises from behind footer while page scrolls up simultaneously
-            const riseProgress = Math.min(1, progress * 1.45);
-            const yOffset = (1 - easeOutCubic(riseProgress)) * startOffset;
+            // Content rises smoothly from below the footer (+100vh) to top (0)
+            // in exact sync with scrolling from maxScroll to 0
+            const yOffset = (1 - eased) * startOffset;
             if (contentEl) {
               contentEl.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
             }
 
             if (maxScroll > 0) {
-              const scrollEased = easeInOutCubic(progress);
-              window.scrollTo(0, Math.round(maxScroll * (1 - scrollEased)));
+              window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
             }
 
             if (progress < 1) {
