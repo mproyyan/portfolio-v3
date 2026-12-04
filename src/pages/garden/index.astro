@@ -1,44 +1,30 @@
 ---
-import { getCollection } from 'astro:content';
 import BaseLayout from '../../layouts/BaseLayout.astro';
-import GardenFilter, { type GardenNoteItem } from '../../components/GardenFilter';
-
-const rawNotes = (await getCollection('garden', ({ data }) => !data.draft)).sort((a, b) => {
-  const dateA = a.data.tended ?? a.data.planted;
-  const dateB = b.data.tended ?? b.data.planted;
-  return dateB.getTime() - dateA.getTime();
-});
-
-const formatDate = (d: Date) => d.toISOString().slice(0, 10);
-
-const notes: GardenNoteItem[] = rawNotes.map((n) => ({
-  id: n.id,
-  title: n.data.title,
-  description: n.data.description,
-  planted: formatDate(n.data.planted),
-  tended: n.data.tended ? formatDate(n.data.tended) : undefined,
-  stage: n.data.stage,
-  tags: n.data.tags,
-}));
 ---
 
 <BaseLayout
-  title="Digital Garden — Nocturne Garden"
-  description="Notes, essays, and half-formed thoughts."
-  worldTheme="lotus"
-  worldOpacity={0.42}
+  title="Blog — Coming Soon · Muhammad Royyan"
+  description="Notes, essays, and digital garden — coming soon."
+  worldTheme="sanctuary"
+  worldOpacity={0.5}
 >
-  <section class="mx-auto max-w-3xl space-y-12 py-10 sm:py-16">
-    <div class="space-y-4">
-      <h1 class="font-sans text-5xl font-medium tracking-[-0.045em] text-white sm:text-6xl">
-        Digital garden
+  <section class="flex min-h-[45vh] flex-col justify-center space-y-6">
+    <div class="space-y-3">
+      <p class="font-mono text-xs uppercase tracking-[0.2em] text-[#71717a]">
+        Blog &amp; Digital Garden
+      </p>
+      <h1 class="font-sans text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+        Coming soon
       </h1>
-      <p class="max-w-xl text-base leading-relaxed text-[#a1a1aa] sm:text-lg">
-        An evolving collection of notes, technical sketches, and essays—tended over time from
-        seedlings to evergreen references.
+      <p class="max-w-md text-[15.5px] leading-relaxed text-[#a1a1aa]">
+        Still tending new notes, engineering write-ups, and essays. Check back soon.
       </p>
     </div>
 
-    <GardenFilter client:load notes={notes} />
+    <div class="pt-2 font-mono text-xs">
+      <a href="/" class="text-[#71717a] transition-colors hover:text-white">
+        &lt;- Back to home
+      </a>
+    </div>
   </section>
 </BaseLayout>
