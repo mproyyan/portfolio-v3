@@ -224,16 +224,20 @@ function drawRightHangingPlumBranch(
     185
   );
 
-  // Fewer, larger, well-spaced 5-petal blossoms so every flower reads clearly in ASCII
+  // Balanced 5-petal plum blossoms proportional to the branch (matching reference)
   const blossoms: Array<{ x: number; y: number; r: number; rot: number; swayMul: number }> = [
-    { x: -165, y: 85, r: 44, rot: 0.2, swayMul: 0.18 },
-    { x: -58, y: 185, r: 48, rot: 0.6, swayMul: 0.45 },
-    { x: -275, y: 205, r: 52, rot: 1.4, swayMul: 0.45 },
-    { x: -380, y: 285, r: 46, rot: 2.1, swayMul: 0.75 },
-    { x: -135, y: 265, r: 42, rot: 0.9, swayMul: 0.5 },
-    { x: -210, y: 350, r: 56, rot: 1.5, swayMul: 0.6 },
-    { x: -65, y: 372, r: 46, rot: 0.4, swayMul: 0.88 },
-    { x: -275, y: 505, r: 50, rot: 0.8, swayMul: 1.05 },
+    { x: -175, y: 65, r: 26, rot: 0.2, swayMul: 0.16 },
+    { x: -135, y: 125, r: 28, rot: 1.1, swayMul: 0.25 },
+    { x: -58, y: 185, r: 30, rot: 0.6, swayMul: 0.45 },
+    { x: -245, y: 190, r: 28, rot: 1.7, swayMul: 0.35 },
+    { x: -315, y: 230, r: 30, rot: 0.4, swayMul: 0.55 },
+    { x: -375, y: 285, r: 27, rot: 2.1, swayMul: 0.75 },
+    { x: -140, y: 272, r: 27, rot: 0.9, swayMul: 0.5 },
+    { x: -215, y: 350, r: 33, rot: 1.5, swayMul: 0.6 },
+    { x: -100, y: 382, r: 29, rot: 0.3, swayMul: 0.85 },
+    { x: -45, y: 368, r: 24, rot: 2.0, swayMul: 0.95 },
+    { x: -235, y: 440, r: 28, rot: 1.1, swayMul: 0.78 },
+    { x: -275, y: 510, r: 30, rot: 0.8, swayMul: 1.05 },
   ];
 
   blossoms.forEach((bl, idx) => {
