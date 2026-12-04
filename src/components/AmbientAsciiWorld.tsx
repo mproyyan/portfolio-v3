@@ -130,7 +130,7 @@ function drawRightHangingPlumBranch(
   h: number,
   tSec: number
 ) {
-  const scale = Math.max(w / 1280, h / 720);
+  const scale = Math.max(w / 1280, h / 720) * 0.7;
   const wind = Math.sin(tSec * 0.65) * 9 + Math.sin(tSec * 1.25) * 3.5;
 
   ctx.save();
