@@ -112,11 +112,9 @@ const navLinks = [
         const finishReveal = () => {
           root.classList.remove('rising-from-footer');
           if (mainEl) {
-            mainEl.style.opacity = '';
             mainEl.style.transform = '';
           }
           if (headerEl) {
-            headerEl.style.opacity = '';
             headerEl.style.transform = '';
           }
           root.style.scrollBehavior = prevBehavior;
@@ -134,15 +132,11 @@ const navLinks = [
         window.addEventListener('touchstart', cancelAutoScroll, { once: true, passive: true });
         window.addEventListener('keydown', cancelAutoScroll, { once: true, passive: true });
 
-        const smoothstep = (e0, e1, x) => {
-          const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
-          return t * t * (3 - 2 * t);
-        };
-
         // Pause at the bottom so the initial view showcases the garden & footer flora
         holdTimer = window.setTimeout(() => {
           if (cancelled) return;
 
+          const startOffset = window.innerHeight;
           const duration = maxScroll > 0 ? Math.min(1750, Math.max(1150, maxScroll * 0.65)) : 1100;
           const startTime = performance.now();
           const easeInOutCubic = (t) =>
@@ -158,18 +152,14 @@ const navLinks = [
               window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
             }
 
-            // Parallax layers emerging upward from behind the footer
+            // Pure vertical scroll/parallax from below the viewport (no opacity fade)
             if (mainEl) {
-              const mainY = (1 - eased) * 110;
-              const mainAlpha = smoothstep(0.04, 0.55, eased);
-              mainEl.style.opacity = mainAlpha.toFixed(3);
+              const mainY = (1 - eased) * startOffset;
               mainEl.style.transform = `translate3d(0, ${mainY.toFixed(1)}px, 0)`;
             }
 
             if (headerEl) {
-              const headY = (1 - eased) * 36;
-              const headAlpha = smoothstep(0.32, 0.85, eased);
-              headerEl.style.opacity = headAlpha.toFixed(3);
+              const headY = (1 - eased) * (startOffset * 0.85);
               headerEl.style.transform = `translate3d(0, ${headY.toFixed(1)}px, 0)`;
             }
 

@@ -24,17 +24,15 @@
 
   #page-main,
   #page-header {
-    will-change: transform, opacity;
+    will-change: transform;
   }
 
   html.rising-from-footer #page-main {
-    opacity: 0;
-    transform: translateY(110px);
+    transform: translate3d(0, 100vh, 0);
   }
 
   html.rising-from-footer #page-header {
-    opacity: 0;
-    transform: translateY(36px);
+    transform: translate3d(0, 100vh, 0);
   }
 
   ::selection {
