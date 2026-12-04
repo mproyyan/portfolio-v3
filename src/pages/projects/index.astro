@@ -1,0 +1,74 @@
+---
+import { getCollection } from 'astro:content';
+import BaseLayout from '../../layouts/BaseLayout.astro';
+
+const projects = (await getCollection('projects')).sort((a, b) => a.data.order - b.data.order);
+---
+
+<BaseLayout
+  title="Projects — Muhammad Royyan"
+  description="Selected software engineering, iOS, and fullstack product case studies."
+  worldTheme="sanctuary"
+  worldOpacity={0.5}
+>
+  <section class="space-y-10">
+    <header class="space-y-3">
+      <h1 class="font-sans text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+        Projects
+      </h1>
+      <p class="text-[15.5px] leading-relaxed text-[#a1a1aa]">
+        A curated collection of end-to-end software engineering, iOS, and product leadership
+        projects—ranging from App Store geospatial and AR applications to enterprise ERP and
+        e-commerce platforms.
+      </p>
+    </header>
+
+    <ul class="divide-y divide-dotted divide-[#27272a] border-y border-dotted border-[#27272a]">
+      {
+        projects.map((project) => (
+          <li>
+            <a
+              href={`/projects/${project.id}`}
+              class="group block space-y-3 py-7 transition-colors"
+            >
+              <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between">
+                <div class="flex flex-wrap items-baseline gap-x-2.5 gap-y-1">
+                  <h2 class="font-sans text-lg font-medium tracking-[-0.02em] text-[#e4e4e7] transition-colors group-hover:text-white sm:text-xl">
+                    {project.data.title}
+                  </h2>
+                  {project.data.subtitle && (
+                    <span class="text-sm text-[#71717a]">— {project.data.subtitle}</span>
+                  )}
+                </div>
+                <span class="shrink-0 font-mono text-xs text-[#71717a]">{project.data.year}</span>
+              </div>
+
+              <p class="text-[15px] leading-relaxed text-[#a1a1aa] transition-colors group-hover:text-[#d4d4d8]">
+                {project.data.summary}
+              </p>
+
+              <div class="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <div class="flex flex-wrap gap-1.5 font-mono text-[11px] text-[#71717a]">
+                  {project.data.stack.slice(0, 5).map((tech) => (
+                    <span class="rounded border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[#a1a1aa]">
+                      {tech}
+                    </span>
+                  ))}
+                  {project.data.stack.length > 5 && (
+                    <span class="px-1 py-0.5 text-[#52525b]">
+                      +{project.data.stack.length - 5}
+                    </span>
+                  )}
+                </div>
+
+                <span class="font-mono text-xs text-[#71717a] transition-colors group-hover:text-white">
+                  Read details -&gt;
+                </span>
+              </div>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</BaseLayout>
