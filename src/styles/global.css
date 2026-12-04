@@ -16,10 +16,21 @@
 
   body {
     min-height: 100vh;
-    background-color: #080809;
+    background-color: #050505;
     color: #f5f5f5;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+  }
+
+  #page-main {
+    transition:
+      opacity 700ms cubic-bezier(0.22, 1, 0.36, 1),
+      transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  html.rising-from-footer #page-main {
+    opacity: 0;
+    transform: translateY(56px);
   }
 
   ::selection {

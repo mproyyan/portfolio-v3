@@ -38,6 +38,14 @@ const navLinks = [
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script is:inline>
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+        if ('scrollRestoration' in history) {
+          history.scrollRestoration = 'manual';
+        }
+        document.documentElement.classList.add('rising-from-footer');
+      }
+    </script>
   </head>
   <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
     <!-- Subtle ASCII botanical art framing left & right edges -->
@@ -74,15 +82,70 @@ const navLinks = [
       </div>
     </header>
 
-    <main class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
+    <main id="page-main" class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
       <slot />
     </main>
 
-    <footer class="relative z-10 mt-auto w-full overflow-hidden">
+    <footer class="relative z-20 mt-auto w-full overflow-hidden bg-gradient-to-t from-[#050505] via-[#050505]/90 to-transparent">
       <div class="mx-auto max-w-2xl px-6 pb-10 pt-6 font-mono text-xs text-[#52525b] sm:pb-12">
         <span>2026 © Royyan · tended in monochrome</span>
       </div>
       <FooterFlora client:visible />
     </footer>
+
+    <script is:inline>
+      (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+          document.documentElement.classList.remove('rising-from-footer');
+          return;
+        }
+
+        const root = document.documentElement;
+        const prevBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo(0, maxScroll);
+
+        let cancelled = false;
+        const cancelAutoScroll = () => {
+          cancelled = true;
+          root.style.scrollBehavior = prevBehavior;
+        };
+
+        window.addEventListener('wheel', cancelAutoScroll, { once: true, passive: true });
+        window.addEventListener('touchstart', cancelAutoScroll, { once: true, passive: true });
+        window.addEventListener('keydown', cancelAutoScroll, { once: true, passive: true });
+
+        requestAnimationFrame(() => {
+          root.classList.remove('rising-from-footer');
+
+          if (maxScroll <= 0) {
+            root.style.scrollBehavior = prevBehavior;
+            return;
+          }
+
+          const duration = Math.min(1250, Math.max(750, maxScroll * 0.45));
+          const startTime = performance.now();
+          const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
+
+          const step = (now) => {
+            if (cancelled) return;
+            const elapsed = now - startTime;
+            const progress = Math.min(1, elapsed / duration);
+            const eased = easeOutCubic(progress);
+            window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
+
+            if (progress < 1) {
+              requestAnimationFrame(step);
+            } else {
+              root.style.scrollBehavior = prevBehavior;
+            }
+          };
+
+          requestAnimationFrame(step);
+        });
+      })();
+    </script>
   </body>
 </html>
