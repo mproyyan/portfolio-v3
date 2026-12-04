@@ -38,6 +38,11 @@ const navLinks = [
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
+    <script is:inline>
+      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches && 'scrollRestoration' in history) {
+        history.scrollRestoration = 'manual';
+      }
+    </script>
   </head>
   <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
     <!-- Subtle ASCII botanical art framing left & right edges -->
@@ -84,5 +89,60 @@ const navLinks = [
       </div>
       <FooterFlora client:visible />
     </footer>
+
+    <script is:inline>
+      (function () {
+        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+
+        const root = document.documentElement;
+        const prevBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        if (maxScroll <= 0) {
+          root.style.scrollBehavior = prevBehavior;
+          return;
+        }
+
+        window.scrollTo(0, maxScroll);
+
+        let cancelled = false;
+        let holdTimer = 0;
+        const cancelAutoScroll = () => {
+          cancelled = true;
+          if (holdTimer) window.clearTimeout(holdTimer);
+          root.style.scrollBehavior = prevBehavior;
+        };
+
+        window.addEventListener('wheel', cancelAutoScroll, { once: true, passive: true });
+        window.addEventListener('touchstart', cancelAutoScroll, { once: true, passive: true });
+        window.addEventListener('keydown', cancelAutoScroll, { once: true, passive: true });
+
+        holdTimer = window.setTimeout(() => {
+          if (cancelled) return;
+
+          const duration = Math.min(1500, Math.max(900, maxScroll * 0.55));
+          const startTime = performance.now();
+          const easeInOutCubic = (t) =>
+            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+          const step = (now) => {
+            if (cancelled) return;
+            const elapsed = now - startTime;
+            const progress = Math.min(1, elapsed / duration);
+            const eased = easeInOutCubic(progress);
+            window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
+
+            if (progress < 1) {
+              requestAnimationFrame(step);
+            } else {
+              root.style.scrollBehavior = prevBehavior;
+            }
+          };
+
+          requestAnimationFrame(step);
+        }, 750);
+      })();
+    </script>
   </body>
 </html>
