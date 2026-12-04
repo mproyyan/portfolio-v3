@@ -105,24 +105,11 @@ const navLinks = [
     <script is:inline>
       (function () {
         const root = document.documentElement;
-        if (!root.classList.contains('garden-intro')) return;
-
         const contentEl = document.getElementById('page-content');
         const moonCanvas = document.getElementById('intro-moon');
-        const prevBehavior = root.style.scrollBehavior;
-        root.style.scrollBehavior = 'auto';
-
-        // Start at the very bottom: content pushed completely below viewport so only ASCII art shows
-        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
-        const startOffset = maxScroll + window.innerHeight;
-        window.scrollTo(0, maxScroll);
-        if (contentEl) {
-          contentEl.style.transform = `translate3d(0, ${startOffset}px, 0)`;
-          contentEl.style.visibility = 'visible';
-        }
-
-        // Render & animate blue-white ASCII moon
+        const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
         const MOON_RAMP = ' .,:;+*#%@';
+
         const drawMoon = (mProgress) => {
           if (!moonCanvas || !(moonCanvas instanceof HTMLCanvasElement)) return;
           const ctx = moonCanvas.getContext('2d');
@@ -151,7 +138,6 @@ const navLinks = [
 
           const radius = w < 640 ? 44 : 58;
 
-          // Soft cool blue-white moonlight halo
           const halo = ctx.createRadialGradient(cx, cy, radius * 0.2, cx, cy, radius * 2.1);
           halo.addColorStop(0, `rgba(186, 230, 253, ${(0.16 * fadeOut).toFixed(3)})`);
           halo.addColorStop(0.5, `rgba(125, 211, 252, ${(0.06 * fadeOut).toFixed(3)})`);
@@ -179,7 +165,6 @@ const navLinks = [
               if (d2 > 1) continue;
 
               const nz = Math.sqrt(1 - d2);
-              // Moonlight from upper-left + subtle lunar crater texture
               const diffuse = Math.max(0.18, nx * -0.42 + ny * -0.42 + nz * 0.8);
               const craters =
                 Math.sin(nx * 8.5) * Math.cos(ny * 8.5) * 0.14 +
@@ -193,7 +178,6 @@ const navLinks = [
               const ch = MOON_RAMP[charIdx];
               if (ch === ' ') continue;
 
-              // Blue-white palette: bright white highlights, icy sky-blue midtones
               const rCol = Math.round(135 + lum * 120);
               const gCol = Math.round(205 + lum * 50);
               const bCol = 255;
@@ -204,6 +188,149 @@ const navLinks = [
             }
           }
         };
+
+        let moonAnimId = 0;
+        const animateMoon = (from, to, duration, onComplete) => {
+          if (moonAnimId) cancelAnimationFrame(moonAnimId);
+          if (!moonCanvas) return;
+          moonCanvas.classList.remove('hidden');
+          const start = performance.now();
+          const step = (now) => {
+            const p = Math.min(1, (now - start) / duration);
+            const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
+            const val = from + (to - from) * eased;
+            drawMoon(val);
+            if (p < 1) {
+              moonAnimId = requestAnimationFrame(step);
+            } else if (onComplete) {
+              onComplete();
+            }
+          };
+          moonAnimId = requestAnimationFrame(step);
+        };
+
+        // --- Bottom "Night Garden" mode (scroll down once more at the bottom) ---
+        let inNightMode = false;
+        let atBottomSince = 0;
+        let nightCooldownUntil = 0;
+
+        const checkBottom = () => {
+          const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          if (window.scrollY >= maxY - 4) {
+            if (!atBottomSince) atBottomSince = performance.now();
+          } else {
+            atBottomSince = 0;
+          }
+        };
+
+        const enterNightMode = () => {
+          if (inNightMode || root.classList.contains('garden-intro')) return;
+          inNightMode = true;
+          nightCooldownUntil = performance.now() + 600;
+          const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+          const hideOffset = maxY + window.innerHeight;
+          root.classList.add('garden-night');
+          if (contentEl) {
+            contentEl.style.transform = `translate3d(0, ${hideOffset}px, 0)`;
+          }
+          if (reducedMotion) {
+            if (moonCanvas) {
+              moonCanvas.classList.remove('hidden');
+              drawMoon(0);
+            }
+          } else {
+            animateMoon(1, 0, 950);
+          }
+        };
+
+        const exitNightMode = () => {
+          if (!inNightMode) return;
+          inNightMode = false;
+          nightCooldownUntil = performance.now() + 600;
+          if (contentEl) {
+            contentEl.style.transform = 'translate3d(0, 0, 0)';
+          }
+          if (reducedMotion) {
+            root.classList.remove('garden-night');
+            if (contentEl) contentEl.style.transform = '';
+            if (moonCanvas) moonCanvas.classList.add('hidden');
+          } else {
+            animateMoon(0, 1, 750, () => {
+              if (!inNightMode && moonCanvas) moonCanvas.classList.add('hidden');
+            });
+            window.setTimeout(() => {
+              if (!inNightMode) {
+                root.classList.remove('garden-night');
+                if (contentEl) contentEl.style.transform = '';
+              }
+            }, 860);
+          }
+        };
+
+        window.addEventListener('scroll', checkBottom, { passive: true });
+
+        window.addEventListener(
+          'wheel',
+          (e) => {
+            if (root.classList.contains('garden-intro')) return;
+            if (performance.now() < nightCooldownUntil) return;
+            checkBottom();
+
+            if (!inNightMode && e.deltaY > 12 && atBottomSince && performance.now() - atBottomSince > 180) {
+              enterNightMode();
+            } else if (inNightMode && e.deltaY < -10) {
+              exitNightMode();
+            }
+          },
+          { passive: true }
+        );
+
+        let touchStartY = 0;
+        window.addEventListener(
+          'touchstart',
+          (e) => {
+            touchStartY = e.touches[0]?.clientY ?? 0;
+          },
+          { passive: true }
+        );
+        window.addEventListener(
+          'touchend',
+          (e) => {
+            if (root.classList.contains('garden-intro')) return;
+            if (performance.now() < nightCooldownUntil) return;
+            const dy = touchStartY - (e.changedTouches[0]?.clientY ?? touchStartY);
+            checkBottom();
+
+            if (!inNightMode && dy > 32 && atBottomSince) {
+              enterNightMode();
+            } else if (inNightMode && dy < -28) {
+              exitNightMode();
+            }
+          },
+          { passive: true }
+        );
+
+        window.addEventListener('keydown', (e) => {
+          if (!inNightMode) return;
+          if (e.key === 'ArrowUp' || e.key === 'PageUp' || e.key === 'Escape') {
+            exitNightMode();
+          }
+        });
+
+        // --- Initial Page Intro ---
+        if (!root.classList.contains('garden-intro')) return;
+
+        const prevBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+
+        // Start at the very bottom: content pushed completely below viewport so only ASCII art shows
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        const startOffset = maxScroll + window.innerHeight;
+        window.scrollTo(0, maxScroll);
+        if (contentEl) {
+          contentEl.style.transform = `translate3d(0, ${startOffset}px, 0)`;
+          contentEl.style.visibility = 'visible';
+        }
 
         if (moonCanvas) {
           moonCanvas.classList.remove('hidden');
@@ -226,6 +353,7 @@ const navLinks = [
           }
           root.classList.remove('garden-intro');
           root.style.scrollBehavior = prevBehavior;
+          checkBottom();
         };
 
         window.addEventListener('wheel', cleanup, { once: true, passive: true });
@@ -249,11 +377,9 @@ const navLinks = [
             if (done) return;
             const elapsed = now - startTime;
 
-            // 1. Moon moves first along a gentle upward curve and disappears at the top
             const moonProgress = Math.min(1, elapsed / moonDuration);
             drawMoon(moonProgress);
 
-            // 2. Content follows after moonLeadMs, rising from footer and scrolling to top
             const contentElapsed = Math.max(0, elapsed - moonLeadMs);
             const contentProgress = Math.min(1, contentElapsed / contentDuration);
             const eased = easeInOutCubic(contentProgress);
