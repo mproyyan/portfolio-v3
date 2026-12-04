@@ -141,11 +141,11 @@ const navLinks = [
 
           if (mProgress >= 1) return;
 
-          // Natural curved celestial arc upward and off the top edge
+          // Natural single-direction celestial arc upward and gently to the right
           const easeArc = 1 - Math.pow(1 - mProgress, 2.2);
           const baseX = w * 0.5;
           const baseY = h * 0.25;
-          const cx = baseX + Math.sin(easeArc * Math.PI * 0.85) * Math.min(90, w * 0.08);
+          const cx = baseX + (1 - Math.cos(easeArc * Math.PI * 0.5)) * Math.min(140, w * 0.12);
           const cy = baseY - easeArc * (baseY + 95);
           const fadeOut = mProgress > 0.72 ? 1 - (mProgress - 0.72) / 0.28 : 1;
 
