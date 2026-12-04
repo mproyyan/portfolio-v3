@@ -51,82 +51,120 @@ const navLinks = [
     <!-- Subtle ASCII botanical art framing left & right edges -->
     <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
 
-    <div id="page-content" class="relative z-10 flex flex-1 flex-col">
-      <header class="relative z-20">
-        <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-7 sm:px-10">
-          <a
-            href="/"
-            aria-label="Home"
-            class="font-mono text-sm tracking-tight text-[#a1a1aa] transition-colors hover:text-white"
-          >
-            ~/royyan
-          </a>
+    <div id="page-stage" class="relative z-10 flex min-h-screen flex-1 flex-col overflow-hidden">
+      <div id="page-content" class="relative z-10 flex flex-1 flex-col">
+        <header class="relative z-20">
+          <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-7 sm:px-10">
+            <a
+              href="/"
+              aria-label="Home"
+              class="font-mono text-sm tracking-tight text-[#a1a1aa] transition-colors hover:text-white"
+            >
+              ~/royyan
+            </a>
 
-          <nav aria-label="Primary" class="flex items-center gap-7 text-sm">
-            {
-              navLinks.map((link) => {
-                const active = link.match(pathname);
-                return (
-                  <a
-                    href={link.href}
-                    class:list={[
-                      'transition-colors',
-                      active ? 'font-medium text-white' : 'text-[#8e8e93] hover:text-white',
-                    ]}
-                  >
-                    {link.label}
-                  </a>
-                );
-              })
-            }
-          </nav>
-        </div>
-      </header>
+            <nav aria-label="Primary" class="flex items-center gap-7 text-sm">
+              {
+                navLinks.map((link) => {
+                  const active = link.match(pathname);
+                  return (
+                    <a
+                      href={link.href}
+                      class:list={[
+                        'transition-colors',
+                        active ? 'font-medium text-white' : 'text-[#8e8e93] hover:text-white',
+                      ]}
+                    >
+                      {link.label}
+                    </a>
+                  );
+                })
+              }
+            </nav>
+          </div>
+        </header>
 
-      <main class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
-        <slot />
-      </main>
-    </div>
-
-    <footer id="page-footer" class="relative z-20 mt-auto w-full overflow-hidden bg-gradient-to-t from-[#050505] via-[#050505]/95 to-transparent">
-      <div class="mx-auto max-w-2xl px-6 pb-10 pt-6 font-mono text-xs text-[#52525b] sm:pb-12">
-        <span>2026 © Royyan · tended in monochrome</span>
+        <main class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
+          <slot />
+        </main>
       </div>
-      <FooterFlora client:load />
-    </footer>
+
+      <footer id="page-footer" class="relative z-20 mt-auto w-full overflow-hidden bg-gradient-to-t from-[#050505] via-[#050505]/95 to-transparent">
+        <div class="mx-auto max-w-2xl px-6 pb-10 pt-6 font-mono text-xs text-[#52525b] sm:pb-12">
+          <span>2026 © Royyan · tended in monochrome</span>
+        </div>
+        <FooterFlora client:load />
+      </footer>
+    </div>
 
     <script is:inline>
       (function () {
         const root = document.documentElement;
         if (!root.classList.contains('garden-intro')) return;
 
-        window.scrollTo(0, 0);
+        const prevBehavior = root.style.scrollBehavior;
+        root.style.scrollBehavior = 'auto';
+
+        // Start naturally at the bottom showing only the footer & ASCII garden
+        const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
+        window.scrollTo(0, maxScroll);
 
         let done = false;
         let holdTimer = 0;
-        let finishTimer = 0;
+        let scrollTimer = 0;
 
         const cleanup = () => {
           if (done) return;
           done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
-          if (finishTimer) window.clearTimeout(finishTimer);
+          if (scrollTimer) window.clearTimeout(scrollTimer);
           root.classList.remove('garden-intro', 'garden-rising');
+          root.style.scrollBehavior = prevBehavior;
         };
 
         window.addEventListener('wheel', cleanup, { once: true, passive: true });
         window.addEventListener('touchstart', cleanup, { once: true, passive: true });
         window.addEventListener('keydown', cleanup, { once: true, passive: true });
 
-        // Hold pure garden view for 800ms, then slide content up from behind the footer
+        // 1. Pause at bottom garden + footer view (750ms)
         holdTimer = window.setTimeout(() => {
           if (done) return;
+
+          // 2. Content rises out from behind the footer into its real position above it
           root.classList.add('garden-rising');
 
-          finishTimer = window.setTimeout(() => {
-            cleanup();
-          }, 1320);
-        }, 800);
+          // 3. Immediately scroll view + content smoothly upward to top, leaving footer behind
+          scrollTimer = window.setTimeout(() => {
+            if (done) return;
+            root.classList.remove('garden-intro', 'garden-rising');
+
+            if (maxScroll <= 0) {
+              cleanup();
+              return;
+            }
+
+            const duration = Math.min(1450, Math.max(850, maxScroll * 0.5));
+            const startTime = performance.now();
+            const easeInOutCubic = (t) =>
+              t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+            const step = (now) => {
+              if (done) return;
+              const elapsed = now - startTime;
+              const progress = Math.min(1, elapsed / duration);
+              const eased = easeInOutCubic(progress);
+              window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
+
+              if (progress < 1) {
+                requestAnimationFrame(step);
+              } else {
+                cleanup();
+              }
+            };
+
+            requestAnimationFrame(step);
+          }, 760);
+        }, 750);
       })();
     </script>
   </body>
