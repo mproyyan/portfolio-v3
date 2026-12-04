@@ -23,17 +23,6 @@ function quadBezierPoint(
   ];
 }
 
-function quadBezierAngle(
-  p0: [number, number],
-  p1: [number, number],
-  p2: [number, number],
-  t: number
-): number {
-  const dx = 2 * (1 - t) * (p1[0] - p0[0]) + 2 * t * (p2[0] - p1[0]);
-  const dy = 2 * (1 - t) * (p1[1] - p0[1]) + 2 * t * (p2[1] - p1[1]);
-  return Math.atan2(dy, dx);
-}
-
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
@@ -67,109 +56,6 @@ function drawSlenderLeaf(
   grad.addColorStop(1, `rgb(${tip},${tip},${tip})`);
   ctx.fillStyle = grad;
   ctx.fill();
-
-  ctx.restore();
-}
-
-// Tulip / cupped flower head
-function drawCupFlower(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  angle: number,
-  size: number,
-  brightness: number
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle + Math.PI / 2);
-
-  // Outer left & right petals
-  [-0.36, 0.36].forEach((rot) => {
-    ctx.save();
-    ctx.rotate(rot);
-    drawSlenderLeaf(ctx, 0, 0, -Math.PI / 2, size * 1.05, size * 0.34, brightness * 0.9);
-    ctx.restore();
-  });
-
-  // Inner center petal
-  drawSlenderLeaf(ctx, 0, 0, -Math.PI / 2, size * 1.15, size * 0.36, brightness * 1.1);
-
-  ctx.restore();
-}
-
-// Radiating multi-petal daisy/cosmos bloom
-function drawStarFlower(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  radius: number,
-  petals: number,
-  rotation: number
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(rotation);
-
-  for (let i = 0; i < petals; i++) {
-    const a = (i / petals) * Math.PI * 2;
-    ctx.save();
-    ctx.rotate(a);
-
-    ctx.beginPath();
-    ctx.moveTo(0, 0);
-    ctx.bezierCurveTo(radius * 0.32, -radius * 0.42, radius * 0.92, -radius * 0.38, radius, 0);
-    ctx.bezierCurveTo(radius * 0.92, radius * 0.38, radius * 0.32, radius * 0.42, 0, 0);
-    ctx.closePath();
-
-    const grad = ctx.createRadialGradient(radius * 0.2, 0, 1, radius * 0.55, 0, radius * 0.9);
-    grad.addColorStop(0, 'rgb(45,45,45)');
-    grad.addColorStop(0.6, 'rgb(155,155,155)');
-    grad.addColorStop(1, 'rgb(245,245,245)');
-    ctx.fillStyle = grad;
-    ctx.fill();
-
-    ctx.restore();
-  }
-
-  ctx.beginPath();
-  ctx.arc(0, 0, radius * 0.22, 0, Math.PI * 2);
-  ctx.fillStyle = 'rgb(16,16,16)';
-  ctx.fill();
-
-  for (let i = 0; i < 6; i++) {
-    const a = (i / 6) * Math.PI * 2;
-    ctx.beginPath();
-    ctx.arc(Math.cos(a) * radius * 0.14, Math.sin(a) * radius * 0.14, 1.5, 0, Math.PI * 2);
-    ctx.fillStyle = 'rgb(255,255,255)';
-    ctx.fill();
-  }
-
-  ctx.restore();
-}
-
-// Lotus / wide layered bloom
-function drawLotusFlower(
-  ctx: CanvasRenderingContext2D,
-  x: number,
-  y: number,
-  angle: number,
-  size: number,
-  brightness: number
-) {
-  ctx.save();
-  ctx.translate(x, y);
-  ctx.rotate(angle + Math.PI / 2);
-
-  [-0.85, -0.45, 0, 0.45, 0.85].forEach((rot) => {
-    const len = size * (1.1 - Math.abs(rot) * 0.22);
-    drawSlenderLeaf(ctx, 0, 0, -Math.PI / 2 + rot, len, size * 0.24, brightness * 0.92);
-  });
-
-  [-0.55, -0.18, 0.18, 0.55].forEach((rot) => {
-    const len = size * 0.88;
-    drawSlenderLeaf(ctx, 0, 4, -Math.PI / 2 + rot, len, size * 0.22, brightness * 1.1);
-  });
 
   ctx.restore();
 }
