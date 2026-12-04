@@ -38,20 +38,12 @@ const navLinks = [
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <script is:inline>
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        if ('scrollRestoration' in history) {
-          history.scrollRestoration = 'manual';
-        }
-        document.documentElement.classList.add('rising-from-footer');
-      }
-    </script>
   </head>
   <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
     <!-- Subtle ASCII botanical art framing left & right edges -->
     <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
 
-    <header id="page-header" class="relative z-20">
+    <header class="relative z-20">
       <div class="mx-auto flex max-w-5xl items-center justify-between px-6 py-7 sm:px-10">
         <a
           href="/"
@@ -82,91 +74,15 @@ const navLinks = [
       </div>
     </header>
 
-    <main id="page-main" class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
+    <main class="relative z-10 mx-auto w-full max-w-2xl flex-1 px-6 pb-20 pt-8 sm:pt-14">
       <slot />
     </main>
 
-    <footer id="page-footer" class="relative z-20 mt-auto w-full overflow-hidden bg-gradient-to-t from-[#050505] via-[#050505]/90 to-transparent">
+    <footer class="relative z-10 mt-auto w-full overflow-hidden">
       <div class="mx-auto max-w-2xl px-6 pb-10 pt-6 font-mono text-xs text-[#52525b] sm:pb-12">
         <span>2026 © Royyan · tended in monochrome</span>
       </div>
       <FooterFlora client:visible />
     </footer>
-
-    <script is:inline>
-      (function () {
-        if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-          document.documentElement.classList.remove('rising-from-footer');
-          return;
-        }
-
-        const root = document.documentElement;
-        const mainEl = document.getElementById('page-main');
-        const headerEl = document.getElementById('page-header');
-        const prevBehavior = root.style.scrollBehavior;
-        root.style.scrollBehavior = 'auto';
-        window.scrollTo(0, 0);
-
-        const finishReveal = () => {
-          root.classList.remove('rising-from-footer');
-          if (mainEl) {
-            mainEl.style.transform = '';
-          }
-          if (headerEl) {
-            headerEl.style.transform = '';
-          }
-          root.style.scrollBehavior = prevBehavior;
-        };
-
-        let cancelled = false;
-        let holdTimer = 0;
-        const cancelAutoScroll = () => {
-          cancelled = true;
-          if (holdTimer) window.clearTimeout(holdTimer);
-          finishReveal();
-        };
-
-        window.addEventListener('wheel', cancelAutoScroll, { once: true, passive: true });
-        window.addEventListener('touchstart', cancelAutoScroll, { once: true, passive: true });
-        window.addEventListener('keydown', cancelAutoScroll, { once: true, passive: true });
-
-        // Pause at the garden view with footer pinned at the bottom,
-        // then rise content from behind the footer all the way to the top
-        holdTimer = window.setTimeout(() => {
-          if (cancelled) return;
-
-          const startOffset = window.innerHeight;
-          const duration = 1350;
-          const startTime = performance.now();
-          const easeInOutCubic = (t) =>
-            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
-
-          const step = (now) => {
-            if (cancelled) return;
-            const elapsed = now - startTime;
-            const progress = Math.min(1, elapsed / duration);
-            const eased = easeInOutCubic(progress);
-
-            if (mainEl) {
-              const mainY = (1 - eased) * startOffset;
-              mainEl.style.transform = `translate3d(0, ${mainY.toFixed(1)}px, 0)`;
-            }
-
-            if (headerEl) {
-              const headY = (1 - eased) * startOffset;
-              headerEl.style.transform = `translate3d(0, ${headY.toFixed(1)}px, 0)`;
-            }
-
-            if (progress < 1) {
-              requestAnimationFrame(step);
-            } else {
-              finishReveal();
-            }
-          };
-
-          requestAnimationFrame(step);
-        }, 850);
-      })();
-    </script>
   </body>
 </html>
