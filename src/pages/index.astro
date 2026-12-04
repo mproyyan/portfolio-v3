@@ -1,106 +1,273 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-const techStack = [
-  'TypeScript',
-  'React',
-  'Astro',
-  'Next.js',
-  'Node.js',
-  'Tailwind CSS',
-  'PostgreSQL',
+// Leave empty for now; replace with e.g. '/resume.pdf' when ready
+const resumeFileUrl = '';
+
+const skillGroups = [
+  {
+    label: 'Frontend',
+    items: [
+      'TypeScript',
+      'JavaScript',
+      'React',
+      'Next.js',
+      'Vue',
+      'SwiftUI',
+      'Tailwind CSS',
+      'Laravel Blade',
+      'Livewire',
+      'Filament',
+      'HTML5',
+      'CSS3',
+    ],
+  },
+  {
+    label: 'Backend & APIs',
+    items: [
+      'Go (Golang)',
+      'Java',
+      'PHP',
+      'Laravel',
+      'Node.js',
+      'Express.js',
+      'RESTful APIs',
+      'GraphQL',
+      'RabbitMQ',
+    ],
+  },
+  {
+    label: 'Databases',
+    items: ['PostgreSQL', 'MySQL', 'MongoDB', 'SwiftData', 'CloudKit'],
+  },
+  {
+    label: 'DevOps, Cloud & Architecture',
+    items: [
+      'Docker',
+      'Google Cloud Platform',
+      'Cloud Run',
+      'Cloud Build',
+      'Cloud SQL',
+      'Cloud Storage',
+      'Artifact Registry',
+      'NGINX',
+      'CI/CD',
+      'SonarQube',
+      'Git/GitHub',
+      'Microservices',
+      'DDD',
+      'Clean Architecture',
+    ],
+  },
 ];
 
 const experiences = [
   {
-    role: 'Software Engineer',
-    org: 'Current Studio / Team',
-    period: '2024 — Present',
-    detail: 'Building web applications, design systems, and developer tooling.',
+    role: 'Learner',
+    org: 'Apple Developer Academy @ UC',
+    location: 'Jakarta, Indonesia',
+    period: 'Mar 2026 – Dec 2026',
+    highlights: [
+      'Built Prevare in a 5-person team, an iOS app combining ARKit, RealityKit, and AVFoundation to capture live footage with camera tracking data and export it directly to Blender for CGI/VFX production, reaching 20+ TestFlight users.',
+      'Developed Trail in a 5-person team, a multi-platform pedestrian safety app for the "Gift for Indonesia" challenge integrating CloudKit for real-time journey monitoring and Apple Watch presence display, tested by 20+ TestFlight users.',
+      'Engineered Lemme Cook, a solo iOS recipe app using SwiftData for local storage and Multipeer Connectivity for peer-to-peer sharing, adhering to Dynamic Type and WCAG contrast accessibility guidelines.',
+      'Appointed as Tech Lead in a 5-person team on Luma, developing the iOS app and Go backend API for skin-tone analysis and outfit recommendations while managing GitHub PR reviews and code approvals.',
+    ],
   },
   {
-    role: 'Frontend Engineer',
-    org: 'Product Lab',
-    period: '2022 — 2024',
-    detail: 'Crafted interactive interfaces and performance-focused React apps.',
+    role: 'Backend Developer Intern',
+    org: 'PT. Javan Cipta Solusi',
+    location: 'Sleman, Yogyakarta',
+    period: 'Oct 2025 – Jan 2026',
+    highlights: [
+      'Contributed to national-scale government projects (KPK and Kominfo) by developing and maintaining backend systems using Laravel.',
+      'Revamped and built authentication login endpoints for XL’s enterprise User Service Management system using Go (Golang) and Java.',
+      'Enforced 90%+ unit test coverage across projects and resolved code smells and security vulnerabilities using SonarQube.',
+    ],
   },
   {
-    role: 'Open Source & Indie',
-    org: 'Personal Garden',
-    period: 'Ongoing',
-    detail: 'Experimenting with creative coding, CLI tools, and technical writing.',
+    role: 'Fullstack Developer',
+    org: 'Indonesia IT (PT. Jendela Digital Indonesia)',
+    location: 'Sleman, Yogyakarta',
+    period: 'Apr 2025 – Oct 2025',
+    highlights: [
+      'Developed fullstack ERP and e-commerce modules—including cross-midnight employee shift scheduling, shift-based payroll calculation, and a sales dashboard—using Vue, TypeScript, Laravel Blade, Livewire, Tailwind CSS, and relational database design.',
+      'Optimized system responsiveness by implementing asynchronous email queues with RabbitMQ, eliminating user wait times during email delivery, and refactoring legacy codebases.',
+      'Collaborated with cross-functional teams to deliver clean, reliable, and well-documented fullstack solutions supporting complex business processes.',
+    ],
+  },
+  {
+    role: 'Backend Developer Intern',
+    org: 'ZettaByte Pte Ltd',
+    location: 'Sleman, Yogyakarta',
+    period: 'Aug 2024 – Nov 2024',
+    highlights: [
+      'Designed and implemented GraphQL APIs using Node.js, Express.js, and MongoDB for a parent portal module enabling guardians to pay academic fees and monitor student progress on a French university ERP platform.',
+      'Developed ERP features to streamline academic workflows and improve API and database performance.',
+      'Applied a Test-Driven Development (TDD) approach to maintain code quality and minimize bugs.',
+    ],
+  },
+  {
+    role: 'Cloud Computing Cohort',
+    org: 'Bangkit Academy led by Google, GoTo, and Traveloka',
+    location: 'Jakarta, Indonesia (Online)',
+    period: 'Feb 2024 – Jul 2024',
+    highlights: [
+      'Built RESTful APIs with Node.js and Express.js to integrate AI landmark-identification models for a Bali tourism application, deployed on Google Cloud Run.',
+      'Developed an administrative web dashboard using Laravel and Filament backed by Cloud SQL and Cloud Storage.',
+      'Containerized services with Docker, configured NGINX on virtual machines, and implemented CI/CD pipelines using Cloud Build and Artifact Registry.',
+    ],
+  },
+];
+
+const activities = [
+  {
+    role: 'IT Department Member',
+    org: 'Amikom Computer Club',
+    location: 'Sleman, Yogyakarta',
+    period: 'Oct 2023 – Oct 2024',
+    highlights: [
+      'Built and launched CODE (Competition of Developer), the official event and competition website, using Laravel, Blade, Livewire, Tailwind CSS, and MySQL.',
+      'Developed Circle, an all-in-one internal web platform for committee management and training module administration using Laravel, Livewire, Tailwind CSS, and MySQL.',
+      'Maintained existing organizational systems and resolved technical issues to ensure reliable day-to-day operations.',
+    ],
+  },
+  {
+    role: 'Web Programming Instructor',
+    org: 'Amikom Computer Club',
+    location: 'Sleman, Yogyakarta',
+    period: 'Oct 2023 – Oct 2024',
+    highlights: [
+      'Guided and mentored 20+ participants across 14 weekly hands-on sessions in backend web development using Laravel and MySQL.',
+      'Delivered structured materials covering MVC architecture, RESTful API design, authentication, and database query optimization.',
+    ],
   },
 ];
 ---
 
-<BaseLayout title="Royyan — Software Engineer" worldTheme="sanctuary" worldOpacity={0.58}>
-  <article class="space-y-8 text-[15.5px] leading-[1.75] text-[#a1a1aa]">
+<BaseLayout title="Muhammad Royyan — Fullstack Developer" worldTheme="sanctuary" worldOpacity={0.58}>
+  <article class="space-y-10 text-[15.5px] leading-[1.75] text-[#a1a1aa]">
+    <!-- Intro / Summary -->
     <header class="space-y-4">
-      <h1 class="font-sans text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
-        Royyan
-      </h1>
+      <div class="space-y-1">
+        <h1 class="font-sans text-3xl font-semibold tracking-[-0.03em] text-white sm:text-4xl">
+          Muhammad Royyan
+        </h1>
+        <p class="font-mono text-xs text-[#71717a]">
+          Central Jakarta, Indonesia · Fullstack Developer
+        </p>
+      </div>
+
       <p class="text-[#d4d4d8]">
-        Hey! I'm Royyan, a software engineer and digital gardener who enjoys crafting calm,
-        fast, and thoughtful interfaces on the web.
+        Fullstack Developer experienced in building end-to-end web, API, and iOS applications using
+        Go, Java, PHP (Laravel), Node.js, TypeScript, Vue, React, and SwiftUI. Skilled in designing
+        relational and NoSQL databases, implementing asynchronous messaging with RabbitMQ, and
+        containerizing cloud-native workloads with Docker and Google Cloud Platform.
       </p>
+
+      <p>
+        Passionate about bridging fullstack engineering with DevOps practices to deliver scalable,
+        testable, and maintainable systems. Explore my{' '}
+        <a
+          href="/projects"
+          class="text-white underline decoration-[#52525b] underline-offset-4 transition-colors hover:decoration-white"
+        >
+          projects
+        </a>{' '}
+        or read my{' '}
+        <a
+          href="/garden"
+          class="text-white underline decoration-[#52525b] underline-offset-4 transition-colors hover:decoration-white"
+        >
+          blog &amp; digital garden notes
+        </a>
+        .
+      </p>
+
+      <div class="pt-1">
+        <a
+          href={resumeFileUrl}
+          class="inline-flex items-center gap-2 rounded border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-mono text-xs text-white transition-colors hover:border-white hover:bg-white hover:text-black"
+        >
+          <span>View full resume</span>
+          <span aria-hidden="true">-&gt;</span>
+        </a>
+      </div>
     </header>
 
-    <!-- Tech Stack -->
-    <section class="space-y-3">
-      <div class="flex flex-wrap items-center gap-2">
-        <span class="mr-1 text-[#71717a]">Stack</span>
+    <!-- Technical Skills -->
+    <section class="space-y-4 pt-1">
+      <h2 class="font-mono text-xs uppercase tracking-[0.15em] text-[#71717a]">Technical Skills</h2>
+      <div class="space-y-3">
         {
-          techStack.map((tech) => (
-            <span class="inline-flex items-center rounded border border-white/[0.08] bg-white/[0.04] px-2.5 py-0.5 font-mono text-xs text-[#e4e4e7]">
-              {tech}
-            </span>
+          skillGroups.map((group) => (
+            <div class="flex flex-wrap items-center gap-1.5">
+              <span class="mr-1.5 font-mono text-xs text-[#71717a]">{group.label}:</span>
+              {group.items.map((tech) => (
+                <span class="inline-flex items-center rounded border border-white/[0.08] bg-white/[0.04] px-2 py-0.5 font-mono text-[11.5px] text-[#e4e4e7]">
+                  {tech}
+                </span>
+              ))}
+            </div>
           ))
         }
       </div>
     </section>
 
-    <!-- About & Projects / Blog links -->
-    <section class="space-y-5">
-      <p>
-        I care deeply about clean architecture, typography, and software that feels effortless to
-        use. Most of my days are spent building web products, refining UI systems, and tinkering
-        with creative coding experiments. You can browse my{' '}
-        <a
-          href="/projects"
-          class="text-white underline decoration-[#52525b] underline-offset-4 transition-colors hover:decoration-white"
-        >
-          full projects list here
-        </a>
-        .
-      </p>
-
-      <p>
-        This site also serves as my digital garden—a quiet place where I plant half-formed notes,
-        technical sketches, and longer essays as they grow. Read my{' '}
-        <a
-          href="/garden"
-          class="text-white underline decoration-[#52525b] underline-offset-4 transition-colors hover:decoration-white"
-        >
-          blog &amp; garden notes here
-        </a>
-        .
-      </p>
-    </section>
-
     <!-- Experience -->
-    <section class="space-y-4 pt-2">
+    <section class="space-y-6 pt-2">
       <h2 class="font-mono text-xs uppercase tracking-[0.15em] text-[#71717a]">Experience</h2>
-      <ul class="space-y-4">
+      <ul class="space-y-7">
         {
           experiences.map((exp) => (
-            <li class="flex flex-col gap-0.5 border-l border-[#27272a] pl-4">
-              <div class="flex flex-wrap items-baseline justify-between gap-2">
-                <span class="font-medium text-[#e4e4e7]">
-                  {exp.role} <span class="text-[#71717a]">· {exp.org}</span>
-                </span>
-                <span class="font-mono text-xs text-[#71717a]">{exp.period}</span>
+            <li class="space-y-2 border-l border-[#27272a] pl-4">
+              <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
+                <div>
+                  <h3 class="font-medium text-white">
+                    {exp.role} <span class="font-normal text-[#a1a1aa]">· {exp.org}</span>
+                  </h3>
+                  <p class="font-mono text-[11px] text-[#71717a]">{exp.location}</p>
+                </div>
+                <span class="shrink-0 font-mono text-xs text-[#71717a]">{exp.period}</span>
               </div>
-              <p class="text-sm text-[#8e8e93]">{exp.detail}</p>
+              <ul class="space-y-1.5 pt-1 text-sm leading-relaxed text-[#a1a1aa]">
+                {exp.highlights.map((item) => (
+                  <li class="relative pl-3.5 before:absolute before:left-0 before:font-mono before:text-[#52525b] before:content-['-']">
+                    {item}
+                  </li>
+                ))}
+              </ul>
+            </li>
+          ))
+        }
+      </ul>
+    </section>
+
+    <!-- Leadership & Activities -->
+    <section class="space-y-6 pt-2">
+      <h2 class="font-mono text-xs uppercase tracking-[0.15em] text-[#71717a]">
+        Leadership &amp; Activities
+      </h2>
+      <ul class="space-y-7">
+        {
+          activities.map((act) => (
+            <li class="space-y-2 border-l border-[#27272a] pl-4">
+              <div class="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between">
+                <div>
+                  <h3 class="font-medium text-white">
+                    {act.role} <span class="font-normal text-[#a1a1aa]">· {act.org}</span>
+                  </h3>
+                  <p class="font-mono text-[11px] text-[#71717a]">{act.location}</p>
+                </div>
+                <span class="shrink-0 font-mono text-xs text-[#71717a]">{act.period}</span>
+              </div>
+              <ul class="space-y-1.5 pt-1 text-sm leading-relaxed text-[#a1a1aa]">
+                {act.highlights.map((item) => (
+                  <li class="relative pl-3.5 before:absolute before:left-0 before:font-mono before:text-[#52525b] before:content-['-']">
+                    {item}
+                  </li>
+                ))}
+              </ul>
             </li>
           ))
         }
@@ -114,7 +281,7 @@ const experiences = [
       <p class="text-sm text-[#71717a]">Find me on</p>
       <div class="flex flex-wrap items-center gap-5 text-sm text-[#d4d4d8]">
         <a
-          href="https://github.com"
+          href="https://github.com/mproyyan"
           target="_blank"
           rel="noreferrer"
           class="underline decoration-[#3f3f46] underline-offset-4 transition-colors hover:text-white hover:decoration-white"
@@ -122,15 +289,7 @@ const experiences = [
           GitHub
         </a>
         <a
-          href="https://x.com"
-          target="_blank"
-          rel="noreferrer"
-          class="underline decoration-[#3f3f46] underline-offset-4 transition-colors hover:text-white hover:decoration-white"
-        >
-          X / Twitter
-        </a>
-        <a
-          href="https://linkedin.com"
+          href="https://www.linkedin.com/in/mproyyan"
           target="_blank"
           rel="noreferrer"
           class="underline decoration-[#3f3f46] underline-offset-4 transition-colors hover:text-white hover:decoration-white"
@@ -138,10 +297,10 @@ const experiences = [
           LinkedIn
         </a>
         <a
-          href="mailto:hello@example.com"
+          href="mailto:mproyyan@gmail.com"
           class="underline decoration-[#3f3f46] underline-offset-4 transition-colors hover:text-white hover:decoration-white"
         >
-          Email
+          mproyyan@gmail.com
         </a>
       </div>
     </section>
