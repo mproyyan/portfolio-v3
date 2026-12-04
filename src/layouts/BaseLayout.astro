@@ -102,23 +102,23 @@ const navLinks = [
         const root = document.documentElement;
         if (!root.classList.contains('garden-intro')) return;
 
+        const contentEl = document.getElementById('page-content');
         const prevBehavior = root.style.scrollBehavior;
         root.style.scrollBehavior = 'auto';
 
-        // Start naturally at the bottom showing only the footer & ASCII garden
+        // Start at the very bottom: only footer + left/right ASCII art visible
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
         window.scrollTo(0, maxScroll);
 
         let done = false;
         let holdTimer = 0;
-        let scrollTimer = 0;
 
         const cleanup = () => {
           if (done) return;
           done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
-          if (scrollTimer) window.clearTimeout(scrollTimer);
-          root.classList.remove('garden-intro', 'garden-rising');
+          if (contentEl) contentEl.style.transform = '';
+          root.classList.remove('garden-intro');
           root.style.scrollBehavior = prevBehavior;
         };
 
@@ -126,44 +126,42 @@ const navLinks = [
         window.addEventListener('touchstart', cleanup, { once: true, passive: true });
         window.addEventListener('keydown', cleanup, { once: true, passive: true });
 
-        // 1. Pause at bottom garden + footer view (750ms)
+        // Pause briefly at pure garden + footer view, then emerge & scroll up simultaneously
         holdTimer = window.setTimeout(() => {
           if (done) return;
 
-          // 2. Content rises out from behind the footer into its real position above it
-          root.classList.add('garden-rising');
+          const startOffset = window.innerHeight;
+          const duration = maxScroll > 0 ? Math.min(1800, Math.max(1200, maxScroll * 0.6)) : 1050;
+          const startTime = performance.now();
+          const easeInOutCubic = (t) =>
+            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const easeOutCubic = (t) => 1 - Math.pow(1 - t, 3);
 
-          // 3. Immediately scroll view + content smoothly upward to top, leaving footer behind
-          scrollTimer = window.setTimeout(() => {
+          const step = (now) => {
             if (done) return;
-            root.classList.remove('garden-intro', 'garden-rising');
+            const elapsed = now - startTime;
+            const progress = Math.min(1, elapsed / duration);
 
-            if (maxScroll <= 0) {
-              cleanup();
-              return;
+            // Content rises from behind footer while page scrolls up simultaneously
+            const riseProgress = Math.min(1, progress * 1.45);
+            const yOffset = (1 - easeOutCubic(riseProgress)) * startOffset;
+            if (contentEl) {
+              contentEl.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
             }
 
-            const duration = Math.min(1450, Math.max(850, maxScroll * 0.5));
-            const startTime = performance.now();
-            const easeInOutCubic = (t) =>
-              t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+            if (maxScroll > 0) {
+              const scrollEased = easeInOutCubic(progress);
+              window.scrollTo(0, Math.round(maxScroll * (1 - scrollEased)));
+            }
 
-            const step = (now) => {
-              if (done) return;
-              const elapsed = now - startTime;
-              const progress = Math.min(1, elapsed / duration);
-              const eased = easeInOutCubic(progress);
-              window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
+            if (progress < 1) {
+              requestAnimationFrame(step);
+            } else {
+              cleanup();
+            }
+          };
 
-              if (progress < 1) {
-                requestAnimationFrame(step);
-              } else {
-                cleanup();
-              }
-            };
-
-            requestAnimationFrame(step);
-          }, 760);
+          requestAnimationFrame(step);
         }, 750);
       })();
     </script>

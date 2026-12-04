@@ -37,11 +37,6 @@ html.garden-intro #page-content {
   transform: translate3d(0, 100vh, 0);
 }
 
-html.garden-intro.garden-rising #page-content {
-  transform: translate3d(0, 0, 0);
-  transition: transform 750ms cubic-bezier(0.22, 1, 0.36, 1);
-}
-
 /* Monochrome editorial prose for Digital Garden notes */
 .prose-garden {
   color: #d4d4d4;
