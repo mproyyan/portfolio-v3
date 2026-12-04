@@ -105,15 +105,13 @@ const navLinks = [
         let done = false;
         let holdTimer = 0;
         let finishTimer = 0;
-        let releaseTimer = 0;
 
         const cleanup = () => {
           if (done) return;
           done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
           if (finishTimer) window.clearTimeout(finishTimer);
-          if (releaseTimer) window.clearTimeout(releaseTimer);
-          root.classList.remove('garden-intro', 'garden-rising', 'garden-footer-exit');
+          root.classList.remove('garden-intro', 'garden-rising');
         };
 
         window.addEventListener('wheel', cleanup, { once: true, passive: true });
@@ -126,20 +124,7 @@ const navLinks = [
           root.classList.add('garden-rising');
 
           finishTimer = window.setTimeout(() => {
-            if (done) return;
-            const contentEl = document.getElementById('page-content');
-            const footerEl = document.getElementById('page-footer');
-            const totalHeight =
-              (contentEl ? contentEl.scrollHeight : 0) + (footerEl ? footerEl.offsetHeight : 0);
-
-            if (totalHeight > window.innerHeight + 8) {
-              // Long page: smoothly tuck pinned footer away before releasing into document bottom
-              root.classList.add('garden-footer-exit');
-              releaseTimer = window.setTimeout(cleanup, 360);
-            } else {
-              // Short page: footer is already at the bottom, release seamlessly
-              cleanup();
-            }
+            cleanup();
           }, 1320);
         }, 800);
       })();

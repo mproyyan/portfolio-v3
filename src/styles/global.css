@@ -56,11 +56,6 @@ html.garden-intro #page-footer {
   z-index: 20;
 }
 
-html.garden-intro.garden-footer-exit #page-footer {
-  transform: translate3d(0, 100%, 0);
-  transition: transform 350ms ease-in;
-}
-
 /* Monochrome editorial prose for Digital Garden notes */
 .prose-garden {
   color: #d4d4d4;
