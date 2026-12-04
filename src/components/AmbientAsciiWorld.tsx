@@ -174,251 +174,241 @@ function drawLotusFlower(
   ctx.restore();
 }
 
-interface StemFlowerSpec {
-  baseX: number; // relative to right-side bouquet origin
-  leanX: number; // horizontal curve at tip
-  height: number; // stem height
-  kind: 'star' | 'cup' | 'lotus' | 'bud';
-  size: number;
-  petals?: number;
-  phase: number;
-  speed: number;
-  brightness: number;
-  leaves: Array<{ t: number; side: 1 | -1; len: number }>;
+function drawPlumBlossom(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  radius: number,
+  rotation: number,
+  brightness = 1
+) {
+  ctx.save();
+  ctx.translate(x, y);
+  ctx.rotate(rotation);
+
+  // 5 rounded overlapping plum/sakura petals
+  for (let i = 0; i < 5; i++) {
+    const a = (i / 5) * Math.PI * 2;
+    ctx.save();
+    ctx.rotate(a);
+
+    ctx.beginPath();
+    ctx.arc(radius * 0.56, 0, radius * 0.44, 0, Math.PI * 2);
+    const grad = ctx.createRadialGradient(
+      radius * 0.35,
+      0,
+      1,
+      radius * 0.6,
+      0,
+      radius * 0.48
+    );
+    const rim = Math.min(255, Math.round(245 * brightness));
+    const mid = Math.min(255, Math.round(165 * brightness));
+    grad.addColorStop(0, 'rgb(45,45,45)');
+    grad.addColorStop(0.55, `rgb(${mid},${mid},${mid})`);
+    grad.addColorStop(1, `rgb(${rim},${rim},${rim})`);
+    ctx.fillStyle = grad;
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Dark center + delicate stamen filaments & dots
+  ctx.beginPath();
+  ctx.arc(0, 0, radius * 0.24, 0, Math.PI * 2);
+  ctx.fillStyle = 'rgb(18,18,18)';
+  ctx.fill();
+
+  for (let i = 0; i < 6; i++) {
+    const a = (i / 6) * Math.PI * 2 + 0.3;
+    const sx = Math.cos(a) * radius * 0.34;
+    const sy = Math.sin(a) * radius * 0.34;
+    ctx.beginPath();
+    ctx.moveTo(0, 0);
+    ctx.lineTo(sx, sy);
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)';
+    ctx.lineWidth = 1.1;
+    ctx.stroke();
+
+    ctx.beginPath();
+    ctx.arc(sx, sy, 1.5, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgb(255,255,255)';
+    ctx.fill();
+  }
+
+  ctx.restore();
 }
 
-const BOUQUET_STEMS: StemFlowerSpec[] = [
-  // Tallest centerpiece blooms
-  {
-    baseX: -85,
-    leanX: -65,
-    height: 560,
-    kind: 'lotus',
-    size: 72,
-    phase: 0.2,
-    speed: 0.95,
-    brightness: 1.0,
-    leaves: [
-      { t: 0.28, side: -1, len: 75 },
-      { t: 0.52, side: 1, len: 65 },
-      { t: 0.74, side: -1, len: 50 },
-    ],
-  },
-  {
-    baseX: -40,
-    leanX: 35,
-    height: 520,
-    kind: 'star',
-    size: 46,
-    petals: 7,
-    phase: 1.4,
-    speed: 1.05,
-    brightness: 0.95,
-    leaves: [
-      { t: 0.34, side: 1, len: 68 },
-      { t: 0.62, side: -1, len: 54 },
-    ],
-  },
-  {
-    baseX: -125,
-    leanX: -135,
-    height: 470,
-    kind: 'cup',
-    size: 62,
-    phase: 2.3,
-    speed: 0.88,
-    brightness: 0.92,
-    leaves: [
-      { t: 0.3, side: -1, len: 70 },
-      { t: 0.58, side: 1, len: 58 },
-    ],
-  },
-  // Mid-height fanning flowers
-  {
-    baseX: -10,
-    leanX: -18,
-    height: 430,
-    kind: 'cup',
-    size: 56,
-    phase: 0.8,
-    speed: 1.15,
-    brightness: 0.9,
-    leaves: [
-      { t: 0.38, side: 1, len: 60 },
-      { t: 0.68, side: -1, len: 46 },
-    ],
-  },
-  {
-    baseX: -155,
-    leanX: -175,
-    height: 380,
-    kind: 'star',
-    size: 40,
-    petals: 6,
-    phase: 3.1,
-    speed: 1.0,
-    brightness: 0.95,
-    leaves: [
-      { t: 0.32, side: -1, len: 64 },
-      { t: 0.65, side: 1, len: 48 },
-    ],
-  },
-  {
-    baseX: -65,
-    leanX: -95,
-    height: 355,
-    kind: 'star',
-    size: 38,
-    petals: 5,
-    phase: 1.9,
-    speed: 1.2,
-    brightness: 0.88,
-    leaves: [{ t: 0.42, side: -1, len: 55 }],
-  },
-  {
-    baseX: -25,
-    leanX: 55,
-    height: 340,
-    kind: 'lotus',
-    size: 54,
-    phase: 2.7,
-    speed: 0.92,
-    brightness: 0.9,
-    leaves: [
-      { t: 0.35, side: 1, len: 58 },
-      { t: 0.64, side: -1, len: 44 },
-    ],
-  },
-  // Lower & foreground blooms & buds
-  {
-    baseX: -185,
-    leanX: -140,
-    height: 280,
-    kind: 'cup',
-    size: 48,
-    phase: 0.5,
-    speed: 1.1,
-    brightness: 0.85,
-    leaves: [{ t: 0.4, side: -1, len: 54 }],
-  },
-  {
-    baseX: -105,
-    leanX: -45,
-    height: 255,
-    kind: 'bud',
-    size: 36,
-    phase: 3.6,
-    speed: 1.25,
-    brightness: 0.86,
-    leaves: [{ t: 0.45, side: 1, len: 48 }],
-  },
-  {
-    baseX: -50,
-    leanX: -115,
-    height: 225,
-    kind: 'star',
-    size: 34,
-    petals: 6,
-    phase: 1.1,
-    speed: 1.18,
-    brightness: 0.92,
-    leaves: [{ t: 0.4, side: -1, len: 45 }],
-  },
-  {
-    baseX: -140,
-    leanX: -200,
-    height: 210,
-    kind: 'bud',
-    size: 34,
-    phase: 2.2,
-    speed: 1.08,
-    brightness: 0.82,
-    leaves: [{ t: 0.38, side: -1, len: 50 }],
-  },
-  {
-    baseX: -15,
-    leanX: -55,
-    height: 175,
-    kind: 'cup',
-    size: 42,
-    phase: 4.0,
-    speed: 1.12,
-    brightness: 0.84,
-    leaves: [{ t: 0.45, side: 1, len: 42 }],
-  },
-];
-
-function drawRightSideBouquet(
+function drawRightHangingPlumBranch(
   ctx: CanvasRenderingContext2D,
   w: number,
   h: number,
   tSec: number
 ) {
-  const scale = Math.max(w / 1280, h / 720) * 0.7;
+  const scale = Math.max(w / 1280, h / 720);
+  const wind = Math.sin(tSec * 0.65) * 9 + Math.sin(tSec * 1.25) * 3.5;
 
   ctx.save();
-  ctx.translate(w, h + 8);
+  ctx.translate(w, -8);
   ctx.scale(scale, scale);
 
-  BOUQUET_STEMS.forEach((stem) => {
-    const swayTip =
-      Math.sin(tSec * stem.speed + stem.phase) * 18 +
-      Math.sin(tSec * stem.speed * 1.7 + stem.phase) * 5;
-    const swayMid = swayTip * 0.42;
-
-    const p0: [number, number] = [stem.baseX, 0];
-    const p1: [number, number] = [
-      stem.baseX + stem.leanX * 0.4 + swayMid,
-      -stem.height * 0.52,
-    ];
-    const p2: [number, number] = [stem.baseX + stem.leanX + swayTip, -stem.height];
-
-    // Draw slender curved stem
-    ctx.beginPath();
-    ctx.moveTo(p0[0], p0[1]);
-    ctx.quadraticCurveTo(p1[0], p1[1], p2[0], p2[1]);
-    ctx.strokeStyle = `rgb(${Math.round(165 * stem.brightness)},${Math.round(
-      165 * stem.brightness
-    )},${Math.round(165 * stem.brightness)})`;
-    ctx.lineWidth = 3.2;
-    ctx.lineCap = 'round';
-    ctx.stroke();
-
-    // Draw slender leaves along the stem
-    stem.leaves.forEach((lf, lIdx) => {
-      const [lx, ly] = quadBezierPoint(p0, p1, p2, lf.t);
-      const ang = quadBezierAngle(p0, p1, p2, lf.t);
-      const leafSway = Math.sin(tSec * (stem.speed + 0.3) + stem.phase + lIdx) * 0.08;
-      drawSlenderLeaf(
-        ctx,
-        lx,
-        ly,
-        ang + lf.side * 0.65 + leafSway,
-        lf.len,
-        lf.len * 0.22,
-        stem.brightness * 0.86
-      );
-    });
-
-    // Draw flower head at stem tip
-    const tipAngle = quadBezierAngle(p0, p1, p2, 0.98);
-    if (stem.kind === 'star') {
-      drawStarFlower(
-        ctx,
-        p2[0],
-        p2[1],
-        stem.size,
-        stem.petals ?? 6,
-        tSec * 0.18 + stem.phase
-      );
-    } else if (stem.kind === 'lotus') {
-      drawLotusFlower(ctx, p2[0], p2[1], tipAngle, stem.size, stem.brightness);
-    } else if (stem.kind === 'cup') {
-      drawCupFlower(ctx, p2[0], p2[1], tipAngle, stem.size, stem.brightness);
-    } else {
-      // Bud
-      drawSlenderLeaf(ctx, p2[0], p2[1], tipAngle, stem.size, stem.size * 0.32, stem.brightness);
+  const drawSumiSegment = (
+    p0: [number, number],
+    p1: [number, number],
+    p2: [number, number],
+    w0: number,
+    w1: number,
+    lum = 200
+  ) => {
+    const steps = 20;
+    for (let i = 0; i < steps; i++) {
+      const t0 = i / steps;
+      const t1 = (i + 1) / steps;
+      const [x0, y0] = quadBezierPoint(p0, p1, p2, t0);
+      const [x1, y1] = quadBezierPoint(p0, p1, p2, t1);
+      // Slight organic brush-width irregularity
+      const jitter = 1 + Math.sin(i * 2.3) * 0.14;
+      ctx.beginPath();
+      ctx.moveTo(x0, y0);
+      ctx.lineTo(x1, y1);
+      ctx.strokeStyle = `rgb(${lum},${lum},${lum})`;
+      ctx.lineWidth = Math.max(1.2, (w0 + (w1 - w0) * t0) * jitter);
+      ctx.lineCap = 'round';
+      ctx.stroke();
     }
+  };
+
+  // Main S-curved hanging plum branch from top-right
+  drawSumiSegment([-115, -10], [-145 + wind * 0.12, 85], [-210 + wind * 0.25, 165], 26, 17, 205);
+  drawSumiSegment(
+    [-210 + wind * 0.25, 165],
+    [-115 + wind * 0.38, 255],
+    [-225 + wind * 0.55, 365],
+    17,
+    12,
+    200
+  );
+  drawSumiSegment(
+    [-225 + wind * 0.55, 365],
+    [-165 + wind * 0.72, 435],
+    [-45 + wind * 0.95, 385],
+    11,
+    3.5,
+    195
+  );
+
+  // Left-sweeping upper branch + drooping twigs
+  drawSumiSegment(
+    [-205 + wind * 0.25, 160],
+    [-295 + wind * 0.45, 195],
+    [-385 + wind * 0.75, 295],
+    10,
+    2.5,
+    192
+  );
+  drawSumiSegment(
+    [-280 + wind * 0.42, 195],
+    [-310 + wind * 0.58, 255],
+    [-305 + wind * 0.78, 320],
+    5.5,
+    1.8,
+    185
+  );
+
+  // Upper-right short gnarled twig
+  drawSumiSegment(
+    [-135 + wind * 0.15, 78],
+    [-75 + wind * 0.28, 105],
+    [-45 + wind * 0.45, 185],
+    7.5,
+    2.2,
+    188
+  );
+
+  // Mid-section horizontal blossom twigs
+  drawSumiSegment(
+    [-175 + wind * 0.42, 275],
+    [-125 + wind * 0.58, 285],
+    [-85 + wind * 0.78, 295],
+    5,
+    1.8,
+    185
+  );
+  drawSumiSegment(
+    [-205 + wind * 0.5, 330],
+    [-255 + wind * 0.68, 315],
+    [-295 + wind * 0.85, 345],
+    4.5,
+    1.6,
+    182
+  );
+
+  // Lower trailing twigs hanging downward
+  drawSumiSegment(
+    [-205 + wind * 0.6, 395],
+    [-245 + wind * 0.82, 475],
+    [-275 + wind * 1.1, 565],
+    5.5,
+    1.5,
+    185
+  );
+  drawSumiSegment(
+    [-195 + wind * 0.62, 405],
+    [-150 + wind * 0.85, 480],
+    [-75 + wind * 1.1, 545],
+    5,
+    1.5,
+    182
+  );
+
+  // Plum blossoms clustered along the S-curve and twigs
+  const blossoms: Array<{ x: number; y: number; r: number; rot: number; swayMul: number }> = [
+    { x: -185, y: 55, r: 16, rot: 0.2, swayMul: 0.15 },
+    { x: -135, y: 125, r: 19, rot: 1.1, swayMul: 0.25 },
+    { x: -62, y: 195, r: 22, rot: 0.6, swayMul: 0.45 },
+    { x: -245, y: 195, r: 20, rot: 1.8, swayMul: 0.35 },
+    { x: -325, y: 235, r: 21, rot: 0.4, swayMul: 0.55 },
+    { x: -375, y: 292, r: 19, rot: 2.2, swayMul: 0.72 },
+    { x: -295, y: 285, r: 23, rot: 1.3, swayMul: 0.62 },
+    { x: -145, y: 282, r: 20, rot: 0.9, swayMul: 0.58 },
+    { x: -95, y: 292, r: 18, rot: 2.5, swayMul: 0.75 },
+    { x: -268, y: 342, r: 18, rot: 0.5, swayMul: 0.78 },
+    { x: -195, y: 375, r: 24, rot: 1.5, swayMul: 0.62 },
+    { x: -102, y: 392, r: 22, rot: 0.3, swayMul: 0.85 },
+    { x: -42, y: 378, r: 16, rot: 2.0, swayMul: 0.95 },
+    { x: -175, y: 445, r: 20, rot: 1.1, swayMul: 0.78 },
+    { x: -265, y: 535, r: 21, rot: 0.7, swayMul: 1.05 },
+    { x: -225, y: 555, r: 18, rot: 2.4, swayMul: 1.08 },
+    { x: -82, y: 525, r: 17, rot: 1.6, swayMul: 1.05 },
+  ];
+
+  blossoms.forEach((bl, idx) => {
+    const bx = bl.x + wind * bl.swayMul;
+    const by = bl.y + Math.cos(tSec * 0.9 + idx) * 2;
+    const rot = bl.rot + Math.sin(tSec * 0.8 + idx) * 0.08;
+    drawPlumBlossom(ctx, bx, by, bl.r, rot, 0.95);
+  });
+
+  // Small closed buds & drifting ink-petal specks around the branch
+  const specks: Array<[number, number, number, number]> = [
+    [-95, 58, 4.5, 0.15],
+    [-220, 115, 5, 0.22],
+    [-115, 165, 4, 0.3],
+    [-355, 225, 5, 0.6],
+    [-235, 255, 4.5, 0.45],
+    [-165, 325, 4, 0.55],
+    [-55, 345, 5, 0.85],
+    [-285, 435, 4.5, 0.8],
+    [-135, 475, 5, 0.9],
+    [-195, 520, 4, 0.95],
+  ];
+
+  specks.forEach(([sx, sy, sr, sm], idx) => {
+    const driftX = wind * sm + Math.sin(tSec * 1.1 + idx * 1.3) * 4;
+    const driftY = Math.cos(tSec * 0.85 + idx) * 3;
+    ctx.beginPath();
+    ctx.arc(sx + driftX, sy + driftY, sr, 0, Math.PI * 2);
+    ctx.fillStyle = 'rgb(210,210,210)';
+    ctx.fill();
   });
 
   ctx.restore();
@@ -757,7 +747,7 @@ export default function AmbientAsciiWorld({
 
       const tSec = reducedMotion ? 0 : now * 0.001;
       drawLeftWindsweptTree(offCtx, cols, rows, tSec);
-      drawRightSideBouquet(offCtx, cols, rows, tSec);
+      drawRightHangingPlumBranch(offCtx, cols, rows, tSec);
 
       const imgData = offCtx.getImageData(0, 0, cols, rows).data;
       const ramp = theme === 'lotus' ? NUMERIC_RAMP : ASCII_RAMP;
