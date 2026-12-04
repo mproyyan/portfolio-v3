@@ -101,36 +101,49 @@ const navLinks = [
         }
 
         const root = document.documentElement;
+        const mainEl = document.getElementById('page-main');
+        const headerEl = document.getElementById('page-header');
         const prevBehavior = root.style.scrollBehavior;
         root.style.scrollBehavior = 'auto';
 
         const maxScroll = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
         window.scrollTo(0, maxScroll);
 
+        const finishReveal = () => {
+          root.classList.remove('rising-from-footer');
+          if (mainEl) {
+            mainEl.style.opacity = '';
+            mainEl.style.transform = '';
+          }
+          if (headerEl) {
+            headerEl.style.opacity = '';
+            headerEl.style.transform = '';
+          }
+          root.style.scrollBehavior = prevBehavior;
+        };
+
         let cancelled = false;
         let holdTimer = 0;
         const cancelAutoScroll = () => {
           cancelled = true;
           if (holdTimer) window.clearTimeout(holdTimer);
-          root.classList.remove('rising-from-footer');
-          root.style.scrollBehavior = prevBehavior;
+          finishReveal();
         };
 
         window.addEventListener('wheel', cancelAutoScroll, { once: true, passive: true });
         window.addEventListener('touchstart', cancelAutoScroll, { once: true, passive: true });
         window.addEventListener('keydown', cancelAutoScroll, { once: true, passive: true });
 
-        // Pause briefly at the bottom so the initial view showcases the garden & footer flora
+        const smoothstep = (e0, e1, x) => {
+          const t = Math.max(0, Math.min(1, (x - e0) / (e1 - e0)));
+          return t * t * (3 - 2 * t);
+        };
+
+        // Pause at the bottom so the initial view showcases the garden & footer flora
         holdTimer = window.setTimeout(() => {
           if (cancelled) return;
-          root.classList.remove('rising-from-footer');
 
-          if (maxScroll <= 0) {
-            root.style.scrollBehavior = prevBehavior;
-            return;
-          }
-
-          const duration = Math.min(1650, Math.max(1050, maxScroll * 0.6));
+          const duration = maxScroll > 0 ? Math.min(1750, Math.max(1150, maxScroll * 0.65)) : 1100;
           const startTime = performance.now();
           const easeInOutCubic = (t) =>
             t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
@@ -140,12 +153,30 @@ const navLinks = [
             const elapsed = now - startTime;
             const progress = Math.min(1, elapsed / duration);
             const eased = easeInOutCubic(progress);
-            window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
+
+            if (maxScroll > 0) {
+              window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
+            }
+
+            // Parallax layers emerging upward from behind the footer
+            if (mainEl) {
+              const mainY = (1 - eased) * 110;
+              const mainAlpha = smoothstep(0.04, 0.55, eased);
+              mainEl.style.opacity = mainAlpha.toFixed(3);
+              mainEl.style.transform = `translate3d(0, ${mainY.toFixed(1)}px, 0)`;
+            }
+
+            if (headerEl) {
+              const headY = (1 - eased) * 36;
+              const headAlpha = smoothstep(0.32, 0.85, eased);
+              headerEl.style.opacity = headAlpha.toFixed(3);
+              headerEl.style.transform = `translate3d(0, ${headY.toFixed(1)}px, 0)`;
+            }
 
             if (progress < 1) {
               requestAnimationFrame(step);
             } else {
-              root.style.scrollBehavior = prevBehavior;
+              finishReveal();
             }
           };
 
