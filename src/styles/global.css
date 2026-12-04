@@ -44,7 +44,7 @@ html.garden-night body {
 }
 
 html.garden-night #page-content {
-  transition: transform 850ms cubic-bezier(0.22, 1, 0.36, 1);
+  transition: transform 1450ms cubic-bezier(0.22, 1, 0.36, 1);
   pointer-events: none;
 }
 

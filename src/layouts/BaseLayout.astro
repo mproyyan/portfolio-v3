@@ -239,14 +239,14 @@ const navLinks = [
               drawMoon(0);
             }
           } else {
-            animateMoon(1, 0, 950);
+            animateMoon(1, 0, 1400);
           }
         };
 
         const exitNightMode = () => {
           if (!inNightMode) return;
           inNightMode = false;
-          nightCooldownUntil = performance.now() + 600;
+          nightCooldownUntil = performance.now() + 800;
           if (contentEl) {
             contentEl.style.transform = 'translate3d(0, 0, 0)';
           }
@@ -255,7 +255,7 @@ const navLinks = [
             if (contentEl) contentEl.style.transform = '';
             if (moonCanvas) moonCanvas.classList.add('hidden');
           } else {
-            animateMoon(0, 1, 750, () => {
+            animateMoon(0, 1, 1250, () => {
               if (!inNightMode && moonCanvas) moonCanvas.classList.add('hidden');
             });
             window.setTimeout(() => {
@@ -263,7 +263,7 @@ const navLinks = [
                 root.classList.remove('garden-night');
                 if (contentEl) contentEl.style.transform = '';
               }
-            }, 860);
+            }, 1460);
           }
         };
 
@@ -364,14 +364,14 @@ const navLinks = [
         holdTimer = window.setTimeout(() => {
           if (done) return;
 
-          const moonLeadMs = 360;
-          const moonDuration = 1050;
+          const moonLeadMs = 480;
+          const moonDuration = 1550;
           const contentDuration =
-            maxScroll > 0 ? Math.min(1800, Math.max(1200, maxScroll * 0.6)) : 1050;
+            maxScroll > 0 ? Math.min(2800, Math.max(1950, maxScroll * 0.95)) : 1650;
           const totalDuration = Math.max(moonDuration, moonLeadMs + contentDuration);
           const startTime = performance.now();
-          const easeInOutCubic = (t) =>
-            t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+          const easeInOutQuart = (t) =>
+            t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 
           const step = (now) => {
             if (done) return;
@@ -382,7 +382,7 @@ const navLinks = [
 
             const contentElapsed = Math.max(0, elapsed - moonLeadMs);
             const contentProgress = Math.min(1, contentElapsed / contentDuration);
-            const eased = easeInOutCubic(contentProgress);
+            const eased = easeInOutQuart(contentProgress);
 
             const yOffset = (1 - eased) * startOffset;
             if (contentEl) {
@@ -401,7 +401,7 @@ const navLinks = [
           };
 
           requestAnimationFrame(step);
-        }, 750);
+        }, 900);
       })();
     </script>
   </body>
