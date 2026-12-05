@@ -1,8 +1,6 @@
 ---
 import '../styles/global.css';
 import AmbientAsciiWorld, { type WorldTheme } from '../components/AmbientAsciiWorld';
-import SavannaBackGrass from '../components/SavannaBackGrass';
-import SavannaFrontGrass from '../components/SavannaFrontGrass';
 import FooterFlora from '../components/FooterFlora';
 
 interface Props {
@@ -46,20 +44,17 @@ const navLinks = [
           history.scrollRestoration = 'manual';
         }
         document.documentElement.classList.add('garden-intro');
-        window.__savannaVisible = true;
       }
     </script>
   </head>
   <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
-    <!-- 3D Night Savanna & Botanical Layers (z-0 moon -> z-1 back grass -> z-2 tree -> z-4 front grass) -->
+    <!-- Subtle ASCII botanical art framing left & right edges -->
+    <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
     <canvas
       id="intro-moon"
       aria-hidden="true"
       class="pointer-events-none fixed inset-0 z-0 hidden h-screen w-screen"
     ></canvas>
-    <SavannaBackGrass client:load />
-    <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
-    <SavannaFrontGrass client:load />
 
     <div id="page-stage" class="relative z-10 flex min-h-screen flex-1 flex-col overflow-hidden">
       <div id="page-content" class="relative z-10 flex flex-1 flex-col">
@@ -225,11 +220,6 @@ const navLinks = [
           }
         };
 
-        const setSavannaVisible = (visible) => {
-          window.__savannaVisible = visible;
-          window.dispatchEvent(new CustomEvent('savanna-state', { detail: { visible } }));
-        };
-
         const enterNightMode = () => {
           if (inNightMode || root.classList.contains('garden-intro')) return;
           inNightMode = true;
@@ -240,7 +230,6 @@ const navLinks = [
           if (contentEl) {
             contentEl.style.transform = `translate3d(0, ${hideOffset}px, 0)`;
           }
-          setSavannaVisible(true);
           if (reducedMotion) {
             if (moonCanvas) {
               moonCanvas.classList.remove('hidden');
@@ -255,7 +244,6 @@ const navLinks = [
           if (!inNightMode) return;
           inNightMode = false;
           nightCooldownUntil = performance.now() + 1200;
-          setSavannaVisible(false);
           if (reducedMotion) {
             root.classList.remove('garden-night');
             if (contentEl) contentEl.style.transform = '';
@@ -357,7 +345,6 @@ const navLinks = [
           if (done) return;
           done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
-          setSavannaVisible(false);
           if (contentEl) {
             contentEl.style.transform = '';
             contentEl.style.visibility = '';
@@ -374,10 +361,9 @@ const navLinks = [
         window.addEventListener('touchstart', cleanup, { once: true, passive: true });
         window.addEventListener('keydown', cleanup, { once: true, passive: true });
 
-        // Let the 3D savanna grass sprout under the moon, then reverse-grow as moon & content move
+        // Hold pure garden + blue-white moon view, then moon curves up FIRST followed by content
         holdTimer = window.setTimeout(() => {
           if (done) return;
-          setSavannaVisible(false);
 
           const moonLeadMs = 480;
           const moonDuration = 1550;
@@ -416,7 +402,7 @@ const navLinks = [
           };
 
           requestAnimationFrame(step);
-        }, 1350);
+        }, 900);
       })();
     </script>
   </body>
