@@ -1,6 +1,11 @@
 import { useEffect, useRef } from 'react';
+import { SCENE_BRIGHTNESS } from '../config/sceneBrightness';
 
 const RAMP = ' .,:;i1tfjrxnuvcz*#MW&8%B@$';
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+}
 
 function quadPoint(
   p0: [number, number],
@@ -298,6 +303,19 @@ export default function FooterFlora() {
       };
     });
 
+    let targetBright = Boolean((window as Window & { __horizonVisible?: boolean }).__horizonVisible);
+    let sceneBoost = targetBright ? 1 : 0;
+    let lastTick = performance.now();
+
+    const onHorizonState = (e: Event) => {
+      const custom = e as CustomEvent<{ visible?: boolean; immediate?: boolean }>;
+      targetBright = Boolean(custom.detail?.visible);
+      if (custom.detail?.immediate || reducedMotion) {
+        sceneBoost = targetBright ? 1 : 0;
+      }
+    };
+    window.addEventListener('horizon-state', onHorizonState);
+
     let rafId = 0;
     let lastFrameTime = 0;
 
@@ -305,6 +323,17 @@ export default function FooterFlora() {
       rafId = window.requestAnimationFrame(render);
       if (now - lastFrameTime < 55) return;
       lastFrameTime = now;
+
+      const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      if (targetBright && sceneBoost < 1) {
+        const rate = reducedMotion ? 100 : 1 / 1.2;
+        sceneBoost = Math.min(1, sceneBoost + dt * rate);
+      } else if (!targetBright && sceneBoost > 0) {
+        const rate = reducedMotion ? 100 : 1 / 1.05;
+        sceneBoost = Math.max(0, sceneBoost - dt * rate);
+      }
+      const boost = easeInOutCubic(sceneBoost);
 
       const rect = canvas.getBoundingClientRect();
       if (rect.width === 0 || rect.height === 0) return;
@@ -423,6 +452,13 @@ export default function FooterFlora() {
       ctx.font = '8.5px "IBM Plex Mono", ui-monospace, monospace';
       ctx.textBaseline = 'top';
 
+      const fb = SCENE_BRIGHTNESS.footerFlora;
+      const minAlpha = fb.contentMinAlpha + (fb.nightMinAlpha - fb.contentMinAlpha) * boost;
+      const maxAlpha = fb.contentMaxAlpha + (fb.nightMaxAlpha - fb.contentMaxAlpha) * boost;
+      const cr = Math.round(fb.contentColor[0] + (fb.nightColor[0] - fb.contentColor[0]) * boost);
+      const cg = Math.round(fb.contentColor[1] + (fb.nightColor[1] - fb.contentColor[1]) * boost);
+      const cb = Math.round(fb.contentColor[2] + (fb.nightColor[2] - fb.contentColor[2]) * boost);
+
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const idx = (r * cols + c) * 4;
@@ -434,8 +470,8 @@ export default function FooterFlora() {
           const ch = RAMP[charIdx];
           if (ch === ' ') continue;
 
-          const alpha = 0.22 + norm * 0.58;
-          ctx.fillStyle = `rgba(228, 228, 231, ${alpha.toFixed(2)})`;
+          const alpha = Math.min(1, minAlpha + norm * (maxAlpha - minAlpha));
+          ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha.toFixed(2)})`;
           ctx.fillText(ch, c * cellW, r * cellH);
         }
       }
@@ -513,6 +549,7 @@ export default function FooterFlora() {
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('horizon-state', onHorizonState);
       mq.removeEventListener('change', onMotionChange);
     };
   }, []);

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { SCENE_BRIGHTNESS } from '../config/sceneBrightness';
 
 declare global {
   interface Window {
@@ -59,13 +60,16 @@ function quadSlope(
 // Blends neutral silver (228,228,231) toward cool moonlight (208,224,250)
 const MOON_LEVELS = 4;
 const ALPHA_LEVELS = 16;
+const HB = SCENE_BRIGHTNESS.horizon;
 const PALETTE: string[][] = Array.from({ length: MOON_LEVELS }, (_, mIdx) => {
   const m = mIdx / (MOON_LEVELS - 1);
   const r = Math.round(228 - m * 20);
   const g = Math.round(228 - m * 4);
   const b = Math.round(231 + m * 19);
+  const minA = clamp(HB.paletteMinAlpha * HB.globalMultiplier, 0, 1);
+  const maxA = clamp(HB.paletteMaxAlpha * HB.globalMultiplier, 0, 1);
   return Array.from({ length: ALPHA_LEVELS }, (__, aIdx) => {
-    const a = 0.08 + (aIdx / (ALPHA_LEVELS - 1)) * 0.56;
+    const a = clamp(minA + (aIdx / (ALPHA_LEVELS - 1)) * (maxA - minA), 0, 1);
     return `rgba(${r},${g},${b},${a.toFixed(2)})`;
   });
 });
@@ -237,7 +241,8 @@ function drawDistantTree(
   // Moon sits at u = 0.5; rim-light faces toward center
   const moonSideDir = tree.u < 0.5 ? 1 : -1;
   const sway = Math.sin(tSec * 0.55 + tree.seed * 0.7) * (isMid ? 1.8 : 1.0);
-  const baseAlpha = isMid ? 0.52 : 0.32;
+  const baseAlpha = isMid ? HB.treesMidBaseAlpha : HB.treesFarBaseAlpha;
+  const maxTreeAlpha = isMid ? HB.treesMidMaxAlpha : HB.treesFarMaxAlpha;
   const moonCenterBoost = Math.exp(-Math.pow((tree.u - 0.5) / 0.28, 2)) * 0.35;
 
   ctx.font = `${fontSize.toFixed(1)}px "IBM Plex Mono", ui-monospace, monospace`;
@@ -256,7 +261,7 @@ function drawDistantTree(
       ctx.fillStyle = 'rgba(5, 5, 5, 0.78)';
       ctx.fillRect(gx - 0.5, gy - 0.5, cellW + 1.5, cellH + 1);
     }
-    const alphaNorm = clamp(bright * baseAlpha + rimBias * 0.16, 0.08, 0.92);
+    const alphaNorm = clamp(bright * baseAlpha + rimBias * HB.treesMoonRimBoost, 0.04, maxTreeAlpha);
     const moonFactor = clamp(moonCenterBoost + rimBias * 0.65, 0, 1);
     ctx.fillStyle = pickStyle(moonFactor, alphaNorm);
     ctx.fillText(ch, gx, gy);
@@ -506,13 +511,15 @@ function drawGrassTuft(
         ch = t > 0.72 ? ':' : '|';
       }
 
-      // Brighter toward tips & in central moonlight corridor, softer at base
-      const tipBoost = 0.28 + t * 0.55;
+      // Brighter toward tips & near foreground, softly recessed in distance
+      const tipBoost = 0.26 + t * 0.52;
       const tallBonus = tuft.grassClass === 'tall' ? 0.14 : tuft.grassClass === 'medium' ? 0.06 : 0;
+      const depthFactor =
+        HB.grassFarBrightness + (HB.grassNearBrightness - HB.grassFarBrightness) * Math.pow(p, 1.3);
       const alphaNorm = clamp(
-        (tipBoost + tallBonus + moonPath * 0.34) * (0.48 + p * 0.52) * sideFade,
-        0.1,
-        0.96
+        (tipBoost + tallBonus + moonPath * 0.28) * depthFactor * sideFade,
+        0.04,
+        HB.grassMaxAlpha
       );
       ctx.fillStyle = pickStyle(clamp(moonPath * 0.9 + t * 0.15, 0, 1), alphaNorm);
       ctx.fillText(ch, bx - fontSize * 0.28, by);
@@ -552,13 +559,19 @@ function drawMeadowFlower(
   ctx.textBaseline = 'middle';
 
   const steps = Math.max(2, Math.min(8, Math.round(stemH / stepDist)));
+  const depthCurve = Math.pow(p, 1.3);
+  const stemAlphaNorm = clamp(
+    HB.flowerStemFarAlpha + (HB.flowerStemNearAlpha - HB.flowerStemFarAlpha) * depthCurve,
+    0.04,
+    1
+  );
   for (let s = 1; s < steps; s++) {
     const t = s / steps;
     const [sx, sy] = quadPoint(p0, p1, p2, t);
     const [dx, dy] = quadSlope(p0, p1, p2, t);
     const slope = dx / Math.max(1, -dy);
     const ch = slope > 0.25 ? '/' : slope < -0.25 ? '\\' : '|';
-    ctx.fillStyle = pickStyle(0.4, clamp(0.28 + p * 0.35, 0.2, 0.72));
+    ctx.fillStyle = pickStyle(0.35, stemAlphaNorm);
     ctx.fillText(ch, sx - fontSize * 0.25, sy);
   }
 
@@ -569,7 +582,12 @@ function drawMeadowFlower(
       : flower.tint === 'ivory'
         ? [254, 243, 199]
         : [244, 244, 250];
-  const bloomAlpha = clamp(0.54 + p * 0.42, 0.48, 0.96);
+  const bloomAlpha = clamp(
+    (HB.flowerBloomFarAlpha + (HB.flowerBloomNearAlpha - HB.flowerBloomFarAlpha) * depthCurve) *
+      HB.globalMultiplier,
+    0.05,
+    1
+  );
 
   // Subtle dark backdrop behind foreground blooms so they pop cleanly over grass
   if (p > 0.5) {
@@ -581,8 +599,14 @@ function drawMeadowFlower(
 
   // Delicate soft moonlight bloom halo
   const glowR = 4.2 + p * 4.2;
+  const glowAlpha = clamp(
+    (HB.flowerGlowFarAlpha + (HB.flowerGlowNearAlpha - HB.flowerGlowFarAlpha) * depthCurve) *
+      HB.globalMultiplier,
+    0,
+    1
+  );
   const glow = ctx.createRadialGradient(p2[0], p2[1], 0, p2[0], p2[1], glowR);
-  glow.addColorStop(0, `rgba(${bloomRgb[0]},${bloomRgb[1]},${bloomRgb[2]},${(0.16 * (0.6 + p * 0.4)).toFixed(2)})`);
+  glow.addColorStop(0, `rgba(${bloomRgb[0]},${bloomRgb[1]},${bloomRgb[2]},${glowAlpha.toFixed(2)})`);
   glow.addColorStop(1, `rgba(${bloomRgb[0]},${bloomRgb[1]},${bloomRgb[2]},0)`);
   ctx.fillStyle = glow;
   ctx.beginPath();
@@ -728,8 +752,10 @@ export default function MoonlitHorizon() {
       ctx.scale(1.65, 0.48);
       const glowRadius = Math.max(220, w * 0.32);
       const halo = ctx.createRadialGradient(0, 0, glowRadius * 0.04, 0, 0, glowRadius);
-      halo.addColorStop(0, 'rgba(186, 230, 253, 0.065)');
-      halo.addColorStop(0.5, 'rgba(186, 230, 253, 0.025)');
+      const hGlowCenter = clamp(HB.horizonGlowCenterAlpha * HB.globalMultiplier, 0, 1);
+      const hGlowMid = clamp(HB.horizonGlowMidAlpha * HB.globalMultiplier, 0, 1);
+      halo.addColorStop(0, `rgba(186, 230, 253, ${hGlowCenter.toFixed(3)})`);
+      halo.addColorStop(0.5, `rgba(186, 230, 253, ${hGlowMid.toFixed(3)})`);
       halo.addColorStop(1, 'rgba(186, 230, 253, 0)');
       ctx.fillStyle = halo;
       ctx.beginPath();
@@ -779,7 +805,11 @@ export default function MoonlitHorizon() {
           const ch = RIDGE_RAMP[charIdx];
           if (ch === ' ') continue;
 
-          const alphaNorm = clamp(0.04 + depthInRidge * 0.15 + yNorm * 0.08, 0, 0.22);
+          const alphaNorm = clamp(
+            (0.01 + depthInRidge * 0.07 + yNorm * 0.04) * (HB.foothillsMaxAlpha / 0.12),
+            0,
+            HB.foothillsMaxAlpha
+          );
           const moonGlow = Math.exp(-Math.pow((u - 0.5) / 0.26, 2)) * 0.5;
           ctx.fillStyle = pickStyle(moonGlow, alphaNorm);
           ctx.fillText(ch, rx, ry);
@@ -835,19 +865,22 @@ export default function MoonlitHorizon() {
 
           const hNoise = hash2d(fieldCol + 101, fieldRow + 307);
 
+          const depthBright =
+            HB.meadowFarBrightness +
+            (HB.meadowNearBrightness - HB.meadowFarBrightness) * Math.pow(p, 1.35);
           let lum: number;
           if (p < 0.22) {
             const mistBlend = smoothstep(0.0, 0.22, p);
-            const mistVal = 0.26 + 0.22 * Math.sin(worldX * 2.1 + swayPhase * 0.45) + moonPath * 0.36;
-            const crestVal = smoothstep(-0.32, 0.58, waveCombo) * (0.42 + moonPath * 0.52);
-            lum = (mistVal * (1 - mistBlend) + crestVal * mistBlend) * sideFade;
+            const mistVal = 0.22 + 0.18 * Math.sin(worldX * 2.1 + swayPhase * 0.45) + moonPath * 0.34;
+            const crestVal = smoothstep(-0.32, 0.58, waveCombo) * (0.38 + moonPath * 0.5);
+            lum = (mistVal * (1 - mistBlend) + crestVal * mistBlend) * sideFade * (0.35 + p * 1.4);
           } else {
             const crestMask = smoothstep(-0.24, 0.56, waveCombo);
             const grassTexture = 0.7 + 0.3 * Math.sin(worldX * 14.5 + hNoise * 3.14);
             lum = crestMask * grassTexture * (0.28 + p * 0.32 + moonPath * 0.4) * sideFade;
           }
 
-          if (lum < 0.085) continue;
+          if (lum < 0.07) continue;
 
           const baseIdx = Math.floor(clamp(lum, 0, 1) * (ramp.length - 1));
           const jitterStep = hNoise < 0.24 ? -1 : hNoise > 0.76 ? 1 : 0;
@@ -855,7 +888,10 @@ export default function MoonlitHorizon() {
           const ch = ramp[charIdx];
           if (ch === ' ') continue;
 
-          const alphaNorm = clamp((lum - 0.06) * 0.76 + moonPath * 0.12, 0, 0.88);
+          const alphaNorm =
+            p < 0.22
+              ? clamp((lum - 0.04) * 0.48 + moonPath * 0.18, 0, HB.meadowMistMaxAlpha)
+              : clamp(((lum - 0.05) * 0.72 + moonPath * 0.12) * depthBright, 0, HB.meadowFieldMaxAlpha);
           ctx.fillStyle = pickStyle(moonPath, alphaNorm);
           ctx.fillText(ch, x, y);
         }

@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { SCENE_BRIGHTNESS } from '../config/sceneBrightness';
 
 export type WorldTheme = 'sanctuary' | 'lotus' | 'meadow';
 
@@ -26,6 +27,10 @@ function quadBezierPoint(
 function smoothstep(edge0: number, edge1: number, x: number): number {
   const t = Math.max(0, Math.min(1, (x - edge0) / (edge1 - edge0)));
   return t * t * (3 - 2 * t);
+}
+
+function easeInOutCubic(t: number): number {
+  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
 }
 
 function drawSlenderLeaf(
@@ -668,6 +673,19 @@ export default function AmbientAsciiWorld({
       };
     });
 
+    let targetBright = Boolean((window as Window & { __horizonVisible?: boolean }).__horizonVisible);
+    let sceneBoost = targetBright ? 1 : 0;
+    let lastTick = performance.now();
+
+    const onHorizonState = (e: Event) => {
+      const custom = e as CustomEvent<{ visible?: boolean; immediate?: boolean }>;
+      targetBright = Boolean(custom.detail?.visible);
+      if (custom.detail?.immediate || reducedMotion) {
+        sceneBoost = targetBright ? 1 : 0;
+      }
+    };
+    window.addEventListener('horizon-state', onHorizonState);
+
     let rafId = 0;
     let lastFrameTime = 0;
 
@@ -675,6 +693,17 @@ export default function AmbientAsciiWorld({
       rafId = window.requestAnimationFrame(render);
       if (now - lastFrameTime < 45) return;
       lastFrameTime = now;
+
+      const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
+      lastTick = now;
+      if (targetBright && sceneBoost < 1) {
+        const rate = reducedMotion ? 100 : 1 / 1.2;
+        sceneBoost = Math.min(1, sceneBoost + dt * rate);
+      } else if (!targetBright && sceneBoost > 0) {
+        const rate = reducedMotion ? 100 : 1 / 1.05;
+        sceneBoost = Math.max(0, sceneBoost - dt * rate);
+      }
+      const boost = easeInOutCubic(sceneBoost);
 
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -716,6 +745,14 @@ export default function AmbientAsciiWorld({
 
       const isNarrow = w < 768;
 
+      const ft = SCENE_BRIGHTNESS.foregroundTrees;
+      const effectiveOpacity = opacity + (ft.nightOpacity - opacity) * boost;
+      const minAlpha = ft.contentMinAlpha + (ft.nightMinAlpha - ft.contentMinAlpha) * boost;
+      const maxAlpha = ft.contentMaxAlpha + (ft.nightMaxAlpha - ft.contentMaxAlpha) * boost;
+      const cr = Math.round(ft.contentColor[0] + (ft.nightColor[0] - ft.contentColor[0]) * boost);
+      const cg = Math.round(ft.contentColor[1] + (ft.nightColor[1] - ft.contentColor[1]) * boost);
+      const cb = Math.round(ft.contentColor[2] + (ft.nightColor[2] - ft.contentColor[2]) * boost);
+
       for (let r = 0; r < rows; r++) {
         for (let c = 0; c < cols; c++) {
           const idx = (r * cols + c) * 4;
@@ -742,12 +779,15 @@ export default function AmbientAsciiWorld({
           const ch = ramp[charIdx];
           if (ch === ' ') continue;
 
-          let alpha = (0.18 + norm * 0.66) * opacity * edgeMask;
+          let alpha = Math.min(
+            maxAlpha,
+            (minAlpha + norm * (maxAlpha - minAlpha)) * effectiveOpacity * edgeMask
+          );
 
           if (pointer.active) {
             const pDist = Math.hypot(pointer.x - px, pointer.y - py);
             if (pDist < 120) {
-              alpha = Math.min(0.9, alpha + (1 - pDist / 120) * 0.25 * edgeMask);
+              alpha = Math.min(maxAlpha, alpha + (1 - pDist / 120) * 0.25 * edgeMask);
             }
           }
 
@@ -758,7 +798,7 @@ export default function AmbientAsciiWorld({
             ctx.fillRect(px - 1, py - 1, cellW + 2, cellH + 1);
           }
 
-          ctx.fillStyle = `rgba(228, 228, 231, ${alpha.toFixed(2)})`;
+          ctx.fillStyle = `rgba(${cr}, ${cg}, ${cb}, ${alpha.toFixed(2)})`;
           ctx.fillText(ch, px, py);
         }
       }
@@ -844,6 +884,7 @@ export default function AmbientAsciiWorld({
 
     return () => {
       window.cancelAnimationFrame(rafId);
+      window.removeEventListener('horizon-state', onHorizonState);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
       mq.removeEventListener('change', onMotionChange);
