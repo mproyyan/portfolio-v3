@@ -7,6 +7,8 @@ role: "Fullstack Developer"
 stack: ["PHP", "Laravel", "Vue", "TypeScript", "Tailwind CSS", "Relational Database Design"]
 url: "https://seco.id/"
 linkLabel: "Live Site"
+images:
+  - "/projects/seco.png"
 featured: false
 order: 7
 ---

@@ -6,6 +6,8 @@ year: "2026"
 role: "iOS Developer"
 stack: ["Swift", "SwiftUI", "CloudKit", "Apple Watch (watchOS)"]
 repo: "https://github.com/mproyyan/Astar"
+images:
+  - "/projects/trail.png"
 featured: true
 order: 3
 ---

@@ -7,6 +7,8 @@ role: "Tech Lead & iOS Developer"
 stack: ["Swift", "SwiftUI", "ARKit", "RealityKit", "AVFoundation", "Blender Export"]
 url: "https://lnkd.in/p/gqebuAF5"
 linkLabel: "Demo App"
+images:
+  - "/projects/prevare.png"
 featured: true
 order: 2
 ---

@@ -7,6 +7,8 @@ role: "Fullstack Developer"
 stack: ["PHP", "Laravel", "Vue", "TypeScript", "Blade", "Livewire", "Tailwind CSS", "RabbitMQ", "SQL"]
 url: "https://bukuerp.com/"
 linkLabel: "Live Site"
+images:
+  - "/projects/bukuerp.png"
 featured: true
 order: 6
 ---

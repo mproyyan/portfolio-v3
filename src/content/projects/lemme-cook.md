@@ -5,6 +5,8 @@ summary: "An offline-friendly iOS utility app for organizing personal cooking re
 year: "2026"
 role: "Solo iOS Developer & Designer"
 stack: ["Swift", "SwiftUI", "SwiftData", "Multipeer Connectivity", "Dynamic Type", "WCAG"]
+images:
+  - "/projects/lemmecook.jpeg"
 featured: false
 order: 5
 ---

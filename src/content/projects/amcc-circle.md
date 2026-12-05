@@ -7,6 +7,8 @@ role: "Fullstack Developer"
 stack: ["PHP", "Laravel", "Livewire", "Tailwind CSS", "MySQL"]
 url: "https://circle.amcc.or.id/"
 linkLabel: "Live Site"
+images:
+  - "/projects/circle.png"
 featured: false
 order: 8
 ---

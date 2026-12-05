@@ -6,6 +6,8 @@ year: "2026"
 role: "Tech Lead, iOS & Go Backend Developer"
 stack: ["Swift", "SwiftUI", "Go (Golang)", "RESTful API", "GitHub"]
 repo: "https://github.com/mproyyan/Luma"
+images:
+  - "/projects/luma.jpeg"
 featured: false
 order: 4
 ---

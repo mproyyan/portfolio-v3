@@ -7,6 +7,8 @@ role: "Fullstack Developer & Project Manager"
 stack: ["PHP", "Laravel", "Blade", "Livewire", "Tailwind CSS", "MySQL"]
 url: "https://code.amcc.or.id/"
 linkLabel: "Live Site"
+images:
+  - "/projects/code.png"
 featured: false
 order: 9
 ---

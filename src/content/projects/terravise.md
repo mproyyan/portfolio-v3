@@ -7,6 +7,8 @@ role: "Tech Lead & Product Lead"
 stack: ["Swift", "SwiftUI", "MapKit", "CoreML", "RealityKit", "TestFlight", "App Store"]
 url: "https://apps.apple.com/id/app/terravise/id6822973405"
 linkLabel: "App Store"
+images:
+  - "/projects/terravise.png"
 featured: true
 order: 1
 ---
