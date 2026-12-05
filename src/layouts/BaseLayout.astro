@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import AmbientAsciiWorld, { type WorldTheme } from '../components/AmbientAsciiWorld';
+import MoonlitHorizon from '../components/MoonlitHorizon';
 import FooterFlora from '../components/FooterFlora';
 
 interface Props {
@@ -50,6 +51,7 @@ const navLinks = [
               history.scrollRestoration = 'manual';
             }
             document.documentElement.classList.add('garden-intro');
+            window.__horizonVisible = true;
           }
         </script>
       )
@@ -57,12 +59,13 @@ const navLinks = [
   </head>
   <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
     <!-- Subtle ASCII botanical art framing left & right edges -->
-    <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
     <canvas
       id="intro-moon"
       aria-hidden="true"
       class="pointer-events-none fixed inset-0 z-0 hidden h-screen w-screen"
     ></canvas>
+    <MoonlitHorizon client:load />
+    <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
 
     <div id="page-stage" class="relative z-10 flex min-h-screen flex-1 flex-col overflow-hidden">
       <div id="page-content" class="relative z-10 flex flex-1 flex-col">
@@ -228,6 +231,13 @@ const navLinks = [
           }
         };
 
+        const setHorizonVisible = (visible, immediate = false) => {
+          window.__horizonVisible = visible;
+          window.dispatchEvent(
+            new CustomEvent('horizon-state', { detail: { visible, immediate } })
+          );
+        };
+
         const enterNightMode = () => {
           if (inNightMode || root.classList.contains('garden-intro')) return;
           inNightMode = true;
@@ -238,6 +248,7 @@ const navLinks = [
           if (contentEl) {
             contentEl.style.transform = `translate3d(0, ${hideOffset}px, 0)`;
           }
+          setHorizonVisible(true, reducedMotion);
           if (reducedMotion) {
             if (moonCanvas) {
               moonCanvas.classList.remove('hidden');
@@ -252,6 +263,7 @@ const navLinks = [
           if (!inNightMode) return;
           inNightMode = false;
           nightCooldownUntil = performance.now() + 1200;
+          setHorizonVisible(false, reducedMotion);
           if (reducedMotion) {
             root.classList.remove('garden-night');
             if (contentEl) contentEl.style.transform = '';
@@ -354,6 +366,7 @@ const navLinks = [
           if (done) return;
           done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
+          setHorizonVisible(false, true);
           if (contentEl) {
             contentEl.style.transform = '';
             contentEl.style.visibility = '';
@@ -373,6 +386,7 @@ const navLinks = [
         // Hold pure garden + blue-white moon view, then moon curves up FIRST followed by content
         holdTimer = window.setTimeout(() => {
           if (done) return;
+          setHorizonVisible(false, false);
 
           const moonLeadMs = 480;
           const moonDuration = 1550;
@@ -411,7 +425,7 @@ const navLinks = [
           };
 
           requestAnimationFrame(step);
-        }, 900);
+        }, 1250);
       })();
     </script>
   </body>

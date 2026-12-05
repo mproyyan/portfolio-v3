@@ -751,6 +751,13 @@ export default function AmbientAsciiWorld({
             }
           }
 
+          // Occlude moon & horizon behind solid trunk/branch cells without darkening faint outer foliage
+          const occludeAlpha = Math.min(0.96, edgeMask * smoothstep(0.14, 0.5, norm) * 1.18);
+          if (occludeAlpha > 0.05) {
+            ctx.fillStyle = `rgba(5, 5, 5, ${occludeAlpha.toFixed(2)})`;
+            ctx.fillRect(px - 1, py - 1, cellW + 2, cellH + 1);
+          }
+
           ctx.fillStyle = `rgba(228, 228, 231, ${alpha.toFixed(2)})`;
           ctx.fillText(ch, px, py);
         }
