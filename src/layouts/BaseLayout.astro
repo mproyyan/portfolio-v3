@@ -243,24 +243,28 @@ const navLinks = [
         const exitNightMode = () => {
           if (!inNightMode) return;
           inNightMode = false;
-          nightCooldownUntil = performance.now() + 800;
-          if (contentEl) {
-            contentEl.style.transform = 'translate3d(0, 0, 0)';
-          }
+          nightCooldownUntil = performance.now() + 1200;
           if (reducedMotion) {
             root.classList.remove('garden-night');
             if (contentEl) contentEl.style.transform = '';
             if (moonCanvas) moonCanvas.classList.add('hidden');
           } else {
-            animateMoon(0, 1, 1250, () => {
+            animateMoon(0, 1, 1550, () => {
               if (!inNightMode && moonCanvas) moonCanvas.classList.add('hidden');
             });
+            // Let the moon begin rising slightly first, then bring content up smoothly
+            window.setTimeout(() => {
+              if (inNightMode) return;
+              if (contentEl) {
+                contentEl.style.transform = 'translate3d(0, 0, 0)';
+              }
+            }, 260);
             window.setTimeout(() => {
               if (!inNightMode) {
                 root.classList.remove('garden-night');
                 if (contentEl) contentEl.style.transform = '';
               }
-            }, 1460);
+            }, 2380);
           }
         };
 
