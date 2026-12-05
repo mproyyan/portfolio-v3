@@ -751,6 +751,10 @@ export default function AmbientAsciiWorld({
             }
           }
 
+          // Occlude layers behind the tree/branches (moon at z-0 & back savanna at z-1)
+          ctx.fillStyle = `rgba(5, 5, 5, ${Math.min(1, edgeMask * 1.15).toFixed(2)})`;
+          ctx.fillRect(px, py, cellW, cellH);
+
           ctx.fillStyle = `rgba(228, 228, 231, ${alpha.toFixed(2)})`;
           ctx.fillText(ch, px, py);
         }
