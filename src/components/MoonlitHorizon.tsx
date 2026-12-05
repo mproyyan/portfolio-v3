@@ -95,17 +95,22 @@ interface HorizonTree {
 }
 
 const RAW_HORIZON_TREES: HorizonTree[] = [
-  // Left flank (u ≈ 0.16..0.41) — varied far & mid silhouettes
+  // Left flank (u ≈ 0.12..0.435) — varied far & mid silhouettes
+  { u: 0.12, heightRatio: 0.092, widthRatio: 0.86, depth: 'far', kind: 'pine', lean: 0.08, seed: 5 },
   { u: 0.165, heightRatio: 0.128, widthRatio: 1.05, depth: 'mid', kind: 'broadleaf', lean: 0.15, seed: 11 },
   { u: 0.215, heightRatio: 0.082, widthRatio: 0.85, depth: 'far', kind: 'pine', lean: -0.05, seed: 23 },
+  { u: 0.24, heightRatio: 0.068, widthRatio: 0.88, depth: 'far', kind: 'broadleaf', lean: -0.14, seed: 29 },
   { u: 0.265, heightRatio: 0.118, widthRatio: 1.12, depth: 'mid', kind: 'windswept', lean: 0.45, seed: 37 },
   { u: 0.315, heightRatio: 0.072, widthRatio: 0.9, depth: 'far', kind: 'broadleaf', lean: -0.12, seed: 43 },
   { u: 0.36, heightRatio: 0.095, widthRatio: 0.88, depth: 'mid', kind: 'pine', lean: 0.04, seed: 59 },
   { u: 0.405, heightRatio: 0.058, widthRatio: 0.8, depth: 'far', kind: 'broadleaf', lean: 0.18, seed: 67 },
-  // Right flank (u ≈ 0.59..0.85) — open central valley beneath moon at 0.43..0.57
+  { u: 0.435, heightRatio: 0.056, widthRatio: 0.76, depth: 'far', kind: 'pine', lean: 0.05, seed: 71 },
+  // Right flank (u ≈ 0.565..0.855) — open central valley beneath moon at 0.445..0.555
+  { u: 0.565, heightRatio: 0.06, widthRatio: 0.84, depth: 'far', kind: 'windswept', lean: -0.22, seed: 79 },
   { u: 0.595, heightRatio: 0.062, widthRatio: 0.82, depth: 'far', kind: 'pine', lean: -0.05, seed: 73 },
   { u: 0.64, heightRatio: 0.108, widthRatio: 1.08, depth: 'mid', kind: 'windswept', lean: -0.42, seed: 89 },
   { u: 0.695, heightRatio: 0.076, widthRatio: 0.92, depth: 'far', kind: 'broadleaf', lean: 0.08, seed: 97 },
+  { u: 0.72, heightRatio: 0.102, widthRatio: 0.88, depth: 'mid', kind: 'pine', lean: -0.06, seed: 103 },
   { u: 0.75, heightRatio: 0.136, widthRatio: 1.1, depth: 'mid', kind: 'broadleaf', lean: -0.1, seed: 109 },
   { u: 0.81, heightRatio: 0.098, widthRatio: 0.9, depth: 'far', kind: 'pine', lean: 0.06, seed: 127 },
   { u: 0.855, heightRatio: 0.115, widthRatio: 1.0, depth: 'mid', kind: 'windswept', lean: -0.3, seed: 139 },
