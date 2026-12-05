@@ -24,6 +24,7 @@ const isHome = pathname === '/';
 const navLinks = [
   { href: '/projects', label: 'Projects', match: (p: string) => p.startsWith('/projects') },
   { href: '/garden', label: 'Garden', match: (p: string) => p.startsWith('/garden') },
+  { href: '/forage', label: 'Forage', match: (p: string) => p.startsWith('/forage') },
 ];
 ---
 
@@ -79,7 +80,7 @@ const navLinks = [
               ~/royyan
             </a>
 
-            <nav aria-label="Primary" class="flex items-center gap-7 text-sm">
+            <nav aria-label="Primary" class="flex items-center gap-5 text-sm sm:gap-7">
               {
                 navLinks.map((link) => {
                   const active = link.match(pathname);
