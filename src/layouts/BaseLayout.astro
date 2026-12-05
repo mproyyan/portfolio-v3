@@ -18,6 +18,7 @@ const {
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
+const isHome = pathname === '/';
 
 const navLinks = [
   { href: '/projects', label: 'Projects', match: (p: string) => p.startsWith('/projects') },
@@ -38,14 +39,18 @@ const navLinks = [
       href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;1,400&family=Inter:wght@400;500;600&display=swap"
       rel="stylesheet"
     />
-    <script is:inline>
-      if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-        if ('scrollRestoration' in history) {
-          history.scrollRestoration = 'manual';
-        }
-        document.documentElement.classList.add('garden-intro');
-      }
-    </script>
+    {
+      isHome && (
+        <script is:inline>
+          if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+            if ('scrollRestoration' in history) {
+              history.scrollRestoration = 'manual';
+            }
+            document.documentElement.classList.add('garden-intro');
+          }
+        </script>
+      )
+    }
   </head>
   <body class="relative flex min-h-screen flex-col bg-[#050505] text-[#d4d4d8]">
     <!-- Subtle ASCII botanical art framing left & right edges -->
@@ -269,6 +274,7 @@ const navLinks = [
         };
 
         window.addEventListener('scroll', checkBottom, { passive: true });
+        checkBottom();
 
         window.addEventListener(
           'wheel',
