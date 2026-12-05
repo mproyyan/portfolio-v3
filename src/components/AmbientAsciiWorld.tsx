@@ -874,7 +874,7 @@ export default function AmbientAsciiWorld({
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[2] h-screen w-screen"
+      className="pointer-events-none fixed inset-0 z-[3] h-screen w-screen"
     />
   );
 }

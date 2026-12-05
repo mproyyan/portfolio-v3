@@ -276,7 +276,8 @@ function drawDistantTree(
     const edgeFade = growth >= 0.999 ? 1 : clamp((gy - growTopY) / (cellH * 1.6), 0, 1);
     if (edgeFade <= 0.02) return;
     if (occlude) {
-      ctx.fillStyle = `rgba(5, 5, 5, ${(0.78 * edgeFade).toFixed(2)})`;
+      const occAlpha = (isMid ? 0.78 : 0.68) * edgeFade;
+      ctx.fillStyle = `rgba(5, 5, 5, ${occAlpha.toFixed(2)})`;
       ctx.fillRect(gx - 0.5, gy - 0.5, cellW + 1.5, cellH + 1);
     }
     const alphaNorm = clamp(
@@ -301,7 +302,7 @@ function drawDistantTree(
     for (let r = 0; r <= trunkRows; r++) {
       const ty = baseY - r * cellH;
       const tx = baseX + (r / Math.max(1, trunkRows)) * tree.lean * 2;
-      stampCell(tx - cellW * 0.5, ty - cellH, '|', 0.78, 0.2, isMid);
+      stampCell(tx - cellW * 0.5, ty - cellH, '|', 0.78, 0.2, true);
       if (isMid && r === 0) {
         stampCell(tx - cellW * 1.2, ty - cellH, '/', 0.48, 0, false);
         stampCell(tx + cellW * 0.2, ty - cellH, '\\', 0.48, 0.25, false);
@@ -318,7 +319,7 @@ function drawDistantTree(
       const rowCenterX = baseX + tree.lean * (3 + frac * 5) + sway * Math.pow(frac, 1.3);
 
       if (frac > 0.92 || halfW < cellW * 0.65) {
-        stampCell(rowCenterX - cellW * 0.5, py - cellH, frac > 0.95 ? '^' : 'i', 0.85, 0.5, isMid);
+        stampCell(rowCenterX - cellW * 0.5, py - cellH, frac > 0.95 ? '^' : 'i', 0.85, 0.5, true);
         continue;
       }
 
@@ -344,7 +345,7 @@ function drawDistantTree(
 
         const facingMoon = clamp(uCol * moonSideDir * 0.5 + 0.5, 0, 1);
         const bright = (1 - edgeDist * 0.38) * (0.68 + hNoise * 0.32);
-        stampCell(px - cellW * 0.5, py - cellH, ch, bright, facingMoon, isMid && edgeDist < 0.75);
+        stampCell(px - cellW * 0.5, py - cellH, ch, bright, facingMoon, edgeDist < 0.75);
       }
     }
     return;
@@ -368,7 +369,7 @@ function drawDistantTree(
       t
     );
     const ch = t < 0.25 && isMid ? 'M' : Math.abs(tree.lean) > 0.28 && t > 0.45 ? (tree.lean > 0 ? '/' : '\\') : '|';
-    stampCell(tx - cellW * 0.5, ty - cellH, ch, 0.88 - t * 0.1, 0.35, isMid);
+    stampCell(tx - cellW * 0.5, ty - cellH, ch, 0.88 - t * 0.1, 0.35, true);
     if (isMid && t < 0.18) {
       stampCell(tx - cellW * 1.15, ty - cellH, '.', 0.45, 0.1, false);
       stampCell(tx + cellW * 0.25, ty - cellH, '.', 0.45, 0.3, false);
@@ -393,7 +394,7 @@ function drawDistantTree(
       const bt = s / bSteps;
       const bx = trunkTopX + fk.dx * bt + sway * 0.5 * bt;
       const by = trunkTopY + fk.dy * bt;
-      stampCell(bx - cellW * 0.5, by - cellH, s === 1 ? 'v' : fk.ch, 0.72, 0.3, isMid);
+      stampCell(bx - cellW * 0.5, by - cellH, s === 1 ? 'v' : fk.ch, 0.72, 0.3, true);
     }
   });
 
@@ -455,7 +456,7 @@ function drawDistantTree(
       const relX = (cx - trunkTopX) / rxBase;
       const facingMoon = clamp(relX * moonSideDir * 0.55 + 0.5, 0, 1);
       const bright = (0.48 + coreStrength * 0.52) * (0.78 + hNoise * 0.22);
-      stampCell(cx - cellW * 0.5, cy - cellH, ch, bright, facingMoon, isMid && coreStrength > 0.32);
+      stampCell(cx - cellW * 0.5, cy - cellH, ch, bright, facingMoon, coreStrength > 0.32);
     }
   }
 }
@@ -1032,7 +1033,7 @@ export default function MoonlitHorizon() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-[1] h-screen w-screen"
+      className="pointer-events-none fixed inset-0 z-[2] h-screen w-screen"
     />
   );
 }

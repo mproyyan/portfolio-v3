@@ -1,6 +1,7 @@
 ---
 import '../styles/global.css';
 import AmbientAsciiWorld, { type WorldTheme } from '../components/AmbientAsciiWorld';
+import ShootingStars from '../components/ShootingStars';
 import MoonlitHorizon from '../components/MoonlitHorizon';
 import FooterFlora from '../components/FooterFlora';
 
@@ -65,6 +66,7 @@ const navLinks = [
       aria-hidden="true"
       class="pointer-events-none fixed inset-0 z-0 hidden h-screen w-screen"
     ></canvas>
+    <ShootingStars client:load />
     <MoonlitHorizon client:load />
     <AmbientAsciiWorld client:load theme={worldTheme} opacity={worldOpacity} />
 
