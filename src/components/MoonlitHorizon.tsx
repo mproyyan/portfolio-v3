@@ -1,9 +1,16 @@
 import { useEffect, useRef } from 'react';
 import { SCENE_BRIGHTNESS } from '../config/sceneBrightness';
 
+export interface SceneState {
+  progress: number;
+  stage1: number;
+  stage2: number;
+  active: boolean;
+}
+
 declare global {
   interface Window {
-    __horizonVisible?: boolean;
+    __sceneState?: SceneState;
   }
 }
 
@@ -15,8 +22,8 @@ function clamp(v: number, min: number, max: number): number {
   return Math.max(min, Math.min(max, v));
 }
 
-function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+function easeOutCubic(t: number): number {
+  return 1 - Math.pow(1 - t, 3);
 }
 
 function smoothstep(edge0: number, edge1: number, x: number): number {
@@ -233,8 +240,11 @@ function drawDistantTree(
   w: number,
   h: number,
   horizonY: number,
-  tSec: number
+  tSec: number,
+  growth: number
 ) {
+  if (growth <= 0.01) return;
+
   const isMid = tree.depth === 'mid';
   const baseX = tree.u * w;
   const baseY = horizonY + (isMid ? 2 : 0);
@@ -242,6 +252,7 @@ function drawDistantTree(
   const fontSize = isMid ? 7.6 : 6.2;
   const cellW = fontSize * 0.64;
   const cellH = fontSize * 1.08;
+  const growTopY = baseY - treeH * growth;
 
   // Moon sits at u = 0.5; rim-light faces toward center
   const moonSideDir = tree.u < 0.5 ? 1 : -1;
@@ -261,12 +272,18 @@ function drawDistantTree(
     rimBias: number,
     occlude: boolean
   ) => {
-    if (gx < -12 || gx > w + 12) return;
+    if (gx < -12 || gx > w + 12 || gy < growTopY) return;
+    const edgeFade = growth >= 0.999 ? 1 : clamp((gy - growTopY) / (cellH * 1.6), 0, 1);
+    if (edgeFade <= 0.02) return;
     if (occlude) {
-      ctx.fillStyle = 'rgba(5, 5, 5, 0.78)';
+      ctx.fillStyle = `rgba(5, 5, 5, ${(0.78 * edgeFade).toFixed(2)})`;
       ctx.fillRect(gx - 0.5, gy - 0.5, cellW + 1.5, cellH + 1);
     }
-    const alphaNorm = clamp(bright * baseAlpha + rimBias * HB.treesMoonRimBoost, 0.04, maxTreeAlpha);
+    const alphaNorm = clamp(
+      (bright * baseAlpha + rimBias * HB.treesMoonRimBoost) * edgeFade,
+      0.04,
+      maxTreeAlpha
+    );
     const moonFactor = clamp(moonCenterBoost + rimBias * 0.65, 0, 1);
     ctx.fillStyle = pickStyle(moonFactor, alphaNorm);
     ctx.fillText(ch, gx, gy);
@@ -450,8 +467,11 @@ function drawGrassTuft(
   horizonY: number,
   fieldHeight: number,
   tSec: number,
-  reducedMotion: boolean
+  reducedMotion: boolean,
+  growth: number
 ) {
+  if (growth <= 0.01) return;
+
   const p = tuft.p;
   const baseY = horizonY + Math.pow(p, 1.38) * fieldHeight;
   const baseX = tuft.u * w;
@@ -493,20 +513,27 @@ function drawGrassTuft(
     const p2: [number, number] = [p0[0] + spread + tipSway, baseY - bladeH];
 
     const steps = Math.max(2, Math.min(11, Math.round(bladeH / stepDist)));
-    for (let s = 1; s <= steps; s++) {
+    const maxVisible = steps * growth;
+    const visibleCount = Math.min(steps, Math.ceil(maxVisible));
+
+    for (let s = 1; s <= visibleCount; s++) {
+      const cellFade = clamp(maxVisible - (s - 1), 0, 1);
+      if (cellFade <= 0.02) continue;
+
       const t = s / steps;
       const [bx, by] = quadPoint(p0, p1, p2, t);
       const [dx, dy] = quadSlope(p0, p1, p2, t);
       const slopeRatio = dx / Math.max(1, -dy);
 
       let ch: string;
+      const showPlume = tuft.hasPlume && tuft.grassClass === 'tall' && growth > 0.84 && b === Math.floor(tuft.blades / 2);
       if (s === steps) {
-        if (tuft.hasPlume && tuft.grassClass === 'tall' && b === Math.floor(tuft.blades / 2)) {
+        if (showPlume) {
           ch = '*';
         } else {
           ch = slopeRatio > 0.22 ? '~' : slopeRatio < -0.22 ? '`' : "'";
         }
-      } else if (s === steps - 1 && tuft.hasPlume && tuft.grassClass === 'tall' && b === Math.floor(tuft.blades / 2)) {
+      } else if (s === steps - 1 && showPlume) {
         ch = '#';
       } else if (slopeRatio > 0.28) {
         ch = '/';
@@ -522,7 +549,7 @@ function drawGrassTuft(
       const depthFactor =
         HB.grassFarBrightness + (HB.grassNearBrightness - HB.grassFarBrightness) * Math.pow(p, 1.3);
       const alphaNorm = clamp(
-        (tipBoost + tallBonus + moonPath * 0.28) * depthFactor * sideFade,
+        (tipBoost + tallBonus + moonPath * 0.28) * depthFactor * sideFade * cellFade,
         0.04,
         HB.grassMaxAlpha
       );
@@ -539,8 +566,11 @@ function drawMeadowFlower(
   horizonY: number,
   fieldHeight: number,
   tSec: number,
-  reducedMotion: boolean
+  reducedMotion: boolean,
+  growth: number
 ) {
+  if (growth <= 0.01) return;
+
   const p = flower.p;
   const baseY = horizonY + Math.pow(p, 1.38) * fieldHeight;
   const baseX = flower.u * w;
@@ -559,26 +589,35 @@ function drawMeadowFlower(
   const p1: [number, number] = [baseX + flower.lean * 6 * perspScale + wind * 0.4, baseY - stemH * 0.55];
   const p2: [number, number] = [baseX + flower.lean * 12 * perspScale + wind, baseY - stemH];
 
-  // Draw slender ASCII stem
+  // Draw slender ASCII stem stacking upward from root
   ctx.font = `${(fontSize * 0.88).toFixed(1)}px "IBM Plex Mono", ui-monospace, monospace`;
   ctx.textBaseline = 'middle';
 
   const steps = Math.max(2, Math.min(8, Math.round(stemH / stepDist)));
+  const stemProgress = clamp(growth / 0.72, 0, 1);
+  const maxVisibleStem = (steps - 1) * stemProgress;
+  const stemCount = Math.min(steps - 1, Math.ceil(maxVisibleStem));
   const depthCurve = Math.pow(p, 1.3);
   const stemAlphaNorm = clamp(
     HB.flowerStemFarAlpha + (HB.flowerStemNearAlpha - HB.flowerStemFarAlpha) * depthCurve,
     0.04,
     1
   );
-  for (let s = 1; s < steps; s++) {
+  for (let s = 1; s <= stemCount; s++) {
+    const cellFade = clamp(maxVisibleStem - (s - 1), 0, 1);
+    if (cellFade <= 0.02) continue;
     const t = s / steps;
     const [sx, sy] = quadPoint(p0, p1, p2, t);
     const [dx, dy] = quadSlope(p0, p1, p2, t);
     const slope = dx / Math.max(1, -dy);
     const ch = slope > 0.25 ? '/' : slope < -0.25 ? '\\' : '|';
-    ctx.fillStyle = pickStyle(0.35, stemAlphaNorm);
+    ctx.fillStyle = pickStyle(0.35, clamp(stemAlphaNorm * cellFade, 0.04, 1));
     ctx.fillText(ch, sx - fontSize * 0.25, sy);
   }
+
+  const bloomProgress = clamp((growth - 0.66) / 0.34, 0, 1);
+  if (bloomProgress <= 0.01) return;
+  const bloomEase = easeOutCubic(bloomProgress);
 
   // Blossom color palette (silver-white, pale moon-blue, whisper-warm ivory)
   const bloomRgb =
@@ -589,14 +628,15 @@ function drawMeadowFlower(
         : [244, 244, 250];
   const bloomAlpha = clamp(
     (HB.flowerBloomFarAlpha + (HB.flowerBloomNearAlpha - HB.flowerBloomFarAlpha) * depthCurve) *
-      HB.globalMultiplier,
-    0.05,
+      HB.globalMultiplier *
+      bloomEase,
+    0.02,
     1
   );
 
   // Subtle dark backdrop behind foreground blooms so they pop cleanly over grass
   if (p > 0.5) {
-    ctx.fillStyle = 'rgba(5, 5, 5, 0.65)';
+    ctx.fillStyle = `rgba(5, 5, 5, ${(0.65 * bloomEase).toFixed(2)})`;
     ctx.beginPath();
     ctx.arc(p2[0], p2[1], fontSize * 0.72, 0, Math.PI * 2);
     ctx.fill();
@@ -606,7 +646,8 @@ function drawMeadowFlower(
   const glowR = 4.2 + p * 4.2;
   const glowAlpha = clamp(
     (HB.flowerGlowFarAlpha + (HB.flowerGlowNearAlpha - HB.flowerGlowFarAlpha) * depthCurve) *
-      HB.globalMultiplier,
+      HB.globalMultiplier *
+      bloomEase,
     0,
     1
   );
@@ -622,10 +663,11 @@ function drawMeadowFlower(
   ctx.fillStyle = `rgba(${bloomRgb[0]},${bloomRgb[1]},${bloomRgb[2]},${bloomAlpha.toFixed(2)})`;
 
   if (flower.flowerKind === 'spike') {
-    // Tapered vertical lupine / lavender floret cluster
+    // Tapered vertical lupine / lavender floret cluster growing bottom-up
     const spikeGlyphs = ['%', '*', '@', '*', '.'];
     const count = p > 0.52 ? 5 : 3;
-    for (let i = 0; i < count; i++) {
+    const visCount = Math.max(1, Math.ceil(count * bloomEase));
+    for (let i = 0; i < visCount; i++) {
       const st = 0.58 + (i / Math.max(1, count - 1)) * 0.45;
       const [fx, fy] = quadPoint(p0, p1, p2, Math.min(1.06, st));
       const xOff = (i % 2 === 0 ? -1 : 1) * (p > 0.55 ? 1.4 : 0.7);
@@ -648,18 +690,20 @@ function drawMeadowFlower(
             [0.82, 0, '*'],
             [1.0, dir * 2.5, '.'],
           ];
-    buds.forEach(([bt, drop, ch]) => {
+    const visBuds = Math.max(1, Math.ceil(buds.length * bloomEase));
+    for (let i = 0; i < visBuds; i++) {
+      const [bt, drop, ch] = buds[i];
       const [bx, by] = quadPoint(p0, p1, p2, bt);
       ctx.fillText(ch, bx + drop - fontSize * 0.25, by + 1.5);
-    });
+    }
     return;
   }
 
   // 'blossom': starry ASCII bloom with optional radiating tiny petals in mid/foreground
   const [bx, by] = p2;
   ctx.fillText(p > 0.62 ? '@' : '*', bx - fontSize * 0.28, by);
-  if (p > 0.45) {
-    const petalAlpha = bloomAlpha * 0.72;
+  if (p > 0.45 && bloomEase > 0.35) {
+    const petalAlpha = bloomAlpha * 0.72 * clamp((bloomEase - 0.35) / 0.65, 0, 1);
     ctx.fillStyle = `rgba(${bloomRgb[0]},${bloomRgb[1]},${bloomRgb[2]},${petalAlpha.toFixed(2)})`;
     const r = fontSize * 0.48;
     ctx.fillText('.', bx - r - fontSize * 0.22, by - r * 0.45);
@@ -688,30 +732,20 @@ export default function MoonlitHorizon() {
     };
     mq.addEventListener('change', onMotionChange);
 
-    let targetVisible = Boolean(window.__horizonVisible);
-    let visibility = targetVisible ? 1 : 0;
-    let lastTick = performance.now();
     let rafId = 0;
     let running = false;
     let lastFrameTime = 0;
 
+    const getSceneState = (): SceneState =>
+      window.__sceneState ?? { progress: 0, stage1: 0, stage2: 0, active: false };
+
     const render = (now: number) => {
-      const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
-      lastTick = now;
-
-      if (targetVisible && visibility < 1) {
-        const rate = reducedMotion ? 100 : 1 / 1.2;
-        visibility = Math.min(1, visibility + dt * rate);
-      } else if (!targetVisible && visibility > 0) {
-        const rate = reducedMotion ? 100 : 1 / 1.05;
-        visibility = Math.max(0, visibility - dt * rate);
-      }
-
+      const state = getSceneState();
       const w = window.innerWidth;
       const h = window.innerHeight;
       const dpr = Math.min(window.devicePixelRatio || 1, 2);
 
-      if (visibility <= 0.002 && !targetVisible) {
+      if (state.progress <= 0.001 && !state.active) {
         if (w > 0 && h > 0) {
           ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
           ctx.clearRect(0, 0, w, h);
@@ -723,8 +757,8 @@ export default function MoonlitHorizon() {
 
       rafId = window.requestAnimationFrame(render);
 
-      const isSteady = visibility >= 0.999 && targetVisible;
-      const frameInterval = isSteady ? 55 : 33;
+      const isSteady = state.progress >= 0.999;
+      const frameInterval = isSteady ? 55 : 24;
       if (now - lastFrameTime < frameInterval) return;
       lastFrameTime = now;
 
@@ -740,93 +774,113 @@ export default function MoonlitHorizon() {
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
       ctx.clearRect(0, 0, w, h);
 
-      const easedVis = easeInOutCubic(visibility);
-      if (easedVis <= 0.002) return;
+      const stage1 = clamp(state.stage1, 0, 1);
+      const stage2 = clamp(state.stage2, 0, 1);
+      if (stage1 <= 0.001 && stage2 <= 0.001) return;
 
+      const stage1Ease = easeOutCubic(stage1);
       const tSec = reducedMotion ? 0 : now * 0.001;
       const horizonY = h * 0.56;
       const bottomY = h * 0.94;
       const fieldHeight = Math.max(1, bottomY - horizonY);
 
       ctx.save();
-      ctx.globalAlpha = easedVis;
+      ctx.globalAlpha = 1;
 
-      // 1. Horizon Moonlight Glow (soft elliptical radial gradient)
-      ctx.save();
-      ctx.translate(w * 0.5, horizonY);
-      ctx.scale(1.65, 0.48);
-      const glowRadius = Math.max(220, w * 0.32);
-      const halo = ctx.createRadialGradient(0, 0, glowRadius * 0.04, 0, 0, glowRadius);
-      const hGlowCenter = clamp(HB.horizonGlowCenterAlpha * HB.globalMultiplier, 0, 1);
-      const hGlowMid = clamp(HB.horizonGlowMidAlpha * HB.globalMultiplier, 0, 1);
-      halo.addColorStop(0, `rgba(186, 230, 253, ${hGlowCenter.toFixed(3)})`);
-      halo.addColorStop(0.5, `rgba(186, 230, 253, ${hGlowMid.toFixed(3)})`);
-      halo.addColorStop(1, 'rgba(186, 230, 253, 0)');
-      ctx.fillStyle = halo;
-      ctx.beginPath();
-      ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
-      ctx.fill();
-      ctx.restore();
+      // 1. Horizon Moonlight Glow (Stage 1)
+      if (stage1Ease > 0.01) {
+        ctx.save();
+        ctx.translate(w * 0.5, horizonY);
+        ctx.scale(1.65, 0.48);
+        const glowRadius = Math.max(220, w * 0.32);
+        const halo = ctx.createRadialGradient(0, 0, glowRadius * 0.04, 0, 0, glowRadius);
+        const hGlowCenter = clamp(HB.horizonGlowCenterAlpha * HB.globalMultiplier * stage1Ease, 0, 1);
+        const hGlowMid = clamp(HB.horizonGlowMidAlpha * HB.globalMultiplier * stage1Ease, 0, 1);
+        halo.addColorStop(0, `rgba(186, 230, 253, ${hGlowCenter.toFixed(3)})`);
+        halo.addColorStop(0.5, `rgba(186, 230, 253, ${hGlowMid.toFixed(3)})`);
+        halo.addColorStop(1, 'rgba(186, 230, 253, 0)');
+        ctx.fillStyle = halo;
+        ctx.beginPath();
+        ctx.arc(0, 0, glowRadius, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.restore();
+      }
 
       ctx.textBaseline = 'top';
 
-      // 2A. Soft, Low Distant Foothills / Mist behind Horizon Trees (0.50 * h to horizonY)
+      // 2A. Soft, Low Distant Foothills growing bottom-up in late Stage 1 (0.60..1.0)
+      const ridgeGrow = easeOutCubic(clamp((stage1 - 0.6) / 0.4, 0, 1));
       const ridgeTopY = h * 0.5;
-      const ridgeColStep = Math.max(6.8, 6.8 * Math.max(1, w / 1440));
-      const ridgeRowStep = 7.4;
-      ctx.font = '6.2px "IBM Plex Mono", ui-monospace, monospace';
+      if (ridgeGrow > 0.01) {
+        const ridgeColStep = Math.max(6.8, 6.8 * Math.max(1, w / 1440));
+        const ridgeRowStep = 7.4;
+        const ridgeGrowY = horizonY - (horizonY - ridgeTopY) * ridgeGrow;
+        ctx.font = '6.2px "IBM Plex Mono", ui-monospace, monospace';
 
-      let rowIdx = 0;
-      for (let ry = ridgeTopY; ry < horizonY - 1; ry += ridgeRowStep, rowIdx++) {
-        const yNorm = clamp((ry - ridgeTopY) / Math.max(1, horizonY - ridgeTopY), 0, 1);
-        let colIdx = 0;
-        for (let rx = 0; rx < w; rx += ridgeColStep, colIdx++) {
-          const u = rx / w;
-          const valleyDip = 1 - 0.88 * Math.exp(-Math.pow((u - 0.5) / 0.17, 2));
-          const flankLift = 0.22 + 0.78 * Math.pow(Math.min(1, Math.abs(u - 0.5) * 2.0), 1.2);
+        let rowIdx = 0;
+        for (let ry = ridgeTopY; ry < horizonY - 1; ry += ridgeRowStep, rowIdx++) {
+          if (ry < ridgeGrowY) continue;
+          const rowEdgeFade =
+            ridgeGrow >= 0.999 ? 1 : clamp((ry - ridgeGrowY) / (ridgeRowStep * 1.4), 0, 1);
+          if (rowEdgeFade <= 0.02) continue;
 
-          const shape =
-            0.55 +
-            0.25 * Math.sin(u * 7.5 + 0.6) +
-            0.14 * Math.cos(u * 17.0 - 1.1) +
-            0.06 * Math.sin(u * 35.0 + 0.8);
+          const yNorm = clamp((ry - ridgeTopY) / Math.max(1, horizonY - ridgeTopY), 0, 1);
+          let colIdx = 0;
+          for (let rx = 0; rx < w; rx += ridgeColStep, colIdx++) {
+            const u = rx / w;
+            const valleyDip = 1 - 0.88 * Math.exp(-Math.pow((u - 0.5) / 0.17, 2));
+            const flankLift = 0.22 + 0.78 * Math.pow(Math.min(1, Math.abs(u - 0.5) * 2.0), 1.2);
 
-          const ridgeHeight = clamp(shape * valleyDip * flankLift, 0.04, 1.0);
-          const ridgeCrestY = horizonY - ridgeHeight * (horizonY - ridgeTopY);
-          if (ry < ridgeCrestY) continue;
+            const shape =
+              0.55 +
+              0.25 * Math.sin(u * 7.5 + 0.6) +
+              0.14 * Math.cos(u * 17.0 - 1.1) +
+              0.06 * Math.sin(u * 35.0 + 0.8);
 
-          const depthInRidge = clamp((ry - ridgeCrestY) / Math.max(6, horizonY - ridgeCrestY), 0, 1);
-          const jitter = hash2d(colIdx + 17, rowIdx + 53);
+            const ridgeHeight = clamp(shape * valleyDip * flankLift, 0.04, 1.0);
+            const ridgeCrestY = horizonY - ridgeHeight * (horizonY - ridgeTopY);
+            if (ry < ridgeCrestY) continue;
 
-          const density = (0.3 + depthInRidge * 0.48) * (0.6 + yNorm * 0.4);
-          if (jitter > density + 0.22) continue;
+            const depthInRidge = clamp((ry - ridgeCrestY) / Math.max(6, horizonY - ridgeCrestY), 0, 1);
+            const jitter = hash2d(colIdx + 17, rowIdx + 53);
 
-          const rampPos = clamp(
-            depthInRidge * 0.55 + yNorm * 0.25 + (jitter - 0.5) * 0.24,
-            0.08,
-            1
-          );
-          const charIdx = Math.min(RIDGE_RAMP.length - 1, Math.floor(rampPos * (RIDGE_RAMP.length - 1)));
-          const ch = RIDGE_RAMP[charIdx];
-          if (ch === ' ') continue;
+            const density = (0.3 + depthInRidge * 0.48) * (0.6 + yNorm * 0.4);
+            if (jitter > density + 0.22) continue;
 
-          const alphaNorm = clamp(
-            (0.01 + depthInRidge * 0.07 + yNorm * 0.04) * (HB.foothillsMaxAlpha / 0.12),
-            0,
-            HB.foothillsMaxAlpha
-          );
-          const moonGlow = Math.exp(-Math.pow((u - 0.5) / 0.26, 2)) * 0.5;
-          ctx.fillStyle = pickStyle(moonGlow, alphaNorm);
-          ctx.fillText(ch, rx, ry);
+            const rampPos = clamp(
+              depthInRidge * 0.55 + yNorm * 0.25 + (jitter - 0.5) * 0.24,
+              0.08,
+              1
+            );
+            const charIdx = Math.min(RIDGE_RAMP.length - 1, Math.floor(rampPos * (RIDGE_RAMP.length - 1)));
+            const ch = RIDGE_RAMP[charIdx];
+            if (ch === ' ') continue;
+
+            const alphaNorm = clamp(
+              (0.01 + depthInRidge * 0.07 + yNorm * 0.04) * (HB.foothillsMaxAlpha / 0.12) * rowEdgeFade,
+              0,
+              HB.foothillsMaxAlpha
+            );
+            const moonGlow = Math.exp(-Math.pow((u - 0.5) / 0.26, 2)) * 0.5;
+            ctx.fillStyle = pickStyle(moonGlow, alphaNorm);
+            ctx.fillText(ch, rx, ry);
+          }
         }
       }
 
-      // 2B. Recognizable Distant Trees Along Horizon Flanks
-      for (let i = 0; i < HORIZON_TREES.length; i++) {
-        drawDistantTree(ctx, HORIZON_TREES[i], w, h, horizonY, reducedMotion ? 0 : tSec);
+      // 2B. Recognizable Distant Trees Along Horizon Flanks (Stage 2: growing bottom-up)
+      if (stage2 > 0.001) {
+        for (let i = 0; i < HORIZON_TREES.length; i++) {
+          const tree = HORIZON_TREES[i];
+          const delay = (tree.depth === 'far' ? 0.12 : 0) + hash2d(tree.seed, 23) * 0.16;
+          const growth = easeOutCubic(clamp((stage2 - delay) / 0.68, 0, 1));
+          if (growth > 0.01) {
+            drawDistantTree(ctx, tree, w, h, horizonY, reducedMotion ? 0 : tSec, growth);
+          }
+        }
       }
 
-      // 3A. Perspective-Foreshortened Moonlit Field Ground Plane
+      // 3A. Perspective-Foreshortened Moonlit Field Ground Plane (Stage 1: sweeping bottom -> horizon)
       const widthScale = Math.max(1, w / 1440);
       let fieldRow = 0;
       let y = horizonY;
@@ -847,6 +901,12 @@ export default function MoonlitHorizon() {
         let fieldCol = 0;
         for (let x = 0; x < w; x += colStep, fieldCol++) {
           const u = x / w;
+
+          // Organic wavy sweep moving from bottom (p = 1) up toward horizon (p = 0)
+          const front =
+            1.15 - stage1Ease * 1.3 + Math.sin(u * 9) * 0.035 + Math.cos(u * 19) * 0.018;
+          const rowGrowth = smoothstep(front, front + 0.16, p);
+          if (rowGrowth <= 0.01) continue;
 
           // Organic wobble along the horizon edge so it never reads ruler-straight
           const horizonWobble =
@@ -869,6 +929,7 @@ export default function MoonlitHorizon() {
           const waveCombo = (waveA + waveB + waveC) / 1.8;
 
           const hNoise = hash2d(fieldCol + 101, fieldRow + 307);
+          if (rowGrowth < 0.98 && hNoise > rowGrowth * 1.15) continue;
 
           const depthBright =
             HB.meadowFarBrightness +
@@ -895,8 +956,12 @@ export default function MoonlitHorizon() {
 
           const alphaNorm =
             p < 0.22
-              ? clamp((lum - 0.04) * 0.48 + moonPath * 0.18, 0, HB.meadowMistMaxAlpha)
-              : clamp(((lum - 0.05) * 0.72 + moonPath * 0.12) * depthBright, 0, HB.meadowFieldMaxAlpha);
+              ? clamp(((lum - 0.04) * 0.48 + moonPath * 0.18) * rowGrowth, 0, HB.meadowMistMaxAlpha)
+              : clamp(
+                  ((lum - 0.05) * 0.72 + moonPath * 0.12) * depthBright * rowGrowth,
+                  0,
+                  HB.meadowFieldMaxAlpha
+                );
           ctx.fillStyle = pickStyle(moonPath, alphaNorm);
           ctx.fillText(ch, x, y);
         }
@@ -905,13 +970,29 @@ export default function MoonlitHorizon() {
         fieldRow++;
       }
 
-      // 3B. Depth-Sorted Varied Grass Tufts & Meadow Wildflowers (back-to-front)
+      // 3B. Depth-Sorted Varied Grass Tufts & Meadow Wildflowers (Stage 1 short grass -> Stage 2 tall grass & flowers)
       for (let i = 0; i < MEADOW_FLORA.length; i++) {
         const item = MEADOW_FLORA[i];
         if (item.kind === 'grass') {
-          drawGrassTuft(ctx, item, w, horizonY, fieldHeight, tSec, reducedMotion);
-        } else {
-          drawMeadowFlower(ctx, item, w, horizonY, fieldHeight, tSec, reducedMotion);
+          if (item.grassClass === 'short') {
+            const delay = (1 - item.p) * 0.42 + hash2d(item.seed, 5) * 0.08;
+            const growth = easeOutCubic(clamp((stage1 - delay) / 0.48, 0, 1));
+            if (growth > 0.01) {
+              drawGrassTuft(ctx, item, w, horizonY, fieldHeight, tSec, reducedMotion, growth);
+            }
+          } else if (stage2 > 0.001) {
+            const delay = (1 - item.p) * 0.2 + hash2d(item.seed, 11) * 0.14;
+            const growth = easeOutCubic(clamp((stage2 - delay) / 0.62, 0, 1));
+            if (growth > 0.01) {
+              drawGrassTuft(ctx, item, w, horizonY, fieldHeight, tSec, reducedMotion, growth);
+            }
+          }
+        } else if (stage2 > 0.001) {
+          const delay = (1 - item.p) * 0.18 + hash2d(item.seed, 17) * 0.16;
+          const growth = easeOutCubic(clamp((stage2 - delay) / 0.64, 0, 1));
+          if (growth > 0.01) {
+            drawMeadowFlower(ctx, item, w, horizonY, fieldHeight, tSec, reducedMotion, growth);
+          }
         }
       }
 
@@ -921,30 +1002,28 @@ export default function MoonlitHorizon() {
     const startLoop = () => {
       if (!running) {
         running = true;
-        lastTick = performance.now();
         lastFrameTime = 0;
         rafId = window.requestAnimationFrame(render);
       }
     };
 
-    const onHorizonState = (e: Event) => {
-      const custom = e as CustomEvent<{ visible?: boolean; immediate?: boolean }>;
-      targetVisible = Boolean(custom.detail?.visible);
-      if (custom.detail?.immediate || reducedMotion) {
-        visibility = targetVisible ? 1 : 0;
+    const onSceneWake = () => {
+      const s = getSceneState();
+      if (s.active || s.progress > 0.001) {
+        startLoop();
       }
-      startLoop();
     };
 
-    window.addEventListener('horizon-state', onHorizonState);
+    window.addEventListener('scene-wake', onSceneWake);
 
-    if (targetVisible) {
+    const initialState = getSceneState();
+    if (initialState.active || initialState.progress > 0.001) {
       startLoop();
     }
 
     return () => {
       if (rafId) window.cancelAnimationFrame(rafId);
-      window.removeEventListener('horizon-state', onHorizonState);
+      window.removeEventListener('scene-wake', onSceneWake);
       mq.removeEventListener('change', onMotionChange);
     };
   }, []);

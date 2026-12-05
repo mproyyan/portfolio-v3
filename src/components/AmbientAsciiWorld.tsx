@@ -673,19 +673,6 @@ export default function AmbientAsciiWorld({
       };
     });
 
-    let targetBright = Boolean((window as Window & { __horizonVisible?: boolean }).__horizonVisible);
-    let sceneBoost = targetBright ? 1 : 0;
-    let lastTick = performance.now();
-
-    const onHorizonState = (e: Event) => {
-      const custom = e as CustomEvent<{ visible?: boolean; immediate?: boolean }>;
-      targetBright = Boolean(custom.detail?.visible);
-      if (custom.detail?.immediate || reducedMotion) {
-        sceneBoost = targetBright ? 1 : 0;
-      }
-    };
-    window.addEventListener('horizon-state', onHorizonState);
-
     let rafId = 0;
     let lastFrameTime = 0;
 
@@ -694,16 +681,9 @@ export default function AmbientAsciiWorld({
       if (now - lastFrameTime < 45) return;
       lastFrameTime = now;
 
-      const dt = Math.min(0.1, Math.max(0, (now - lastTick) / 1000));
-      lastTick = now;
-      if (targetBright && sceneBoost < 1) {
-        const rate = reducedMotion ? 100 : 1 / 1.2;
-        sceneBoost = Math.min(1, sceneBoost + dt * rate);
-      } else if (!targetBright && sceneBoost > 0) {
-        const rate = reducedMotion ? 100 : 1 / 1.05;
-        sceneBoost = Math.max(0, sceneBoost - dt * rate);
-      }
-      const boost = easeInOutCubic(sceneBoost);
+      const stage1 =
+        (window as Window & { __sceneState?: { stage1: number } }).__sceneState?.stage1 ?? 0;
+      const boost = easeInOutCubic(stage1);
 
       const w = window.innerWidth;
       const h = window.innerHeight;
@@ -884,7 +864,6 @@ export default function AmbientAsciiWorld({
 
     return () => {
       window.cancelAnimationFrame(rafId);
-      window.removeEventListener('horizon-state', onHorizonState);
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
       mq.removeEventListener('change', onMotionChange);

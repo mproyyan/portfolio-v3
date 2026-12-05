@@ -51,7 +51,7 @@ const navLinks = [
               history.scrollRestoration = 'manual';
             }
             document.documentElement.classList.add('garden-intro');
-            window.__horizonVisible = true;
+            window.__sceneState = { progress: 1, stage1: 1, stage2: 1, active: true };
           }
         </script>
       )
@@ -197,24 +197,98 @@ const navLinks = [
           }
         };
 
-        let moonAnimId = 0;
-        const animateMoon = (from, to, duration, onComplete) => {
-          if (moonAnimId) cancelAnimationFrame(moonAnimId);
-          if (!moonCanvas) return;
-          moonCanvas.classList.remove('hidden');
-          const start = performance.now();
-          const step = (now) => {
-            const p = Math.min(1, (now - start) / duration);
-            const eased = p < 0.5 ? 2 * p * p : 1 - Math.pow(-2 * p + 2, 2) / 2;
-            const val = from + (to - from) * eased;
-            drawMoon(val);
-            if (p < 1) {
-              moonAnimId = requestAnimationFrame(step);
-            } else if (onComplete) {
-              onComplete();
+        const easeInOutCubic = (t) =>
+          t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+
+        let sceneProgress = 0;
+        let sceneAnimId = 0;
+        let nightSeq = 0;
+        let contentHidden = false;
+        let contentWaitTimer = 0;
+        let contentTransitionCleanup = null;
+
+        const clearContentWait = () => {
+          if (contentWaitTimer) {
+            window.clearTimeout(contentWaitTimer);
+            contentWaitTimer = 0;
+          }
+          if (contentTransitionCleanup) {
+            contentTransitionCleanup();
+            contentTransitionCleanup = null;
+          }
+        };
+
+        const waitForContentTransform = (seq, fallbackMs, callback) => {
+          clearContentWait();
+          if (!contentEl) {
+            callback();
+            return;
+          }
+          let settled = false;
+          const finish = () => {
+            if (settled || seq !== nightSeq) return;
+            settled = true;
+            clearContentWait();
+            callback();
+          };
+          const onEnd = (e) => {
+            if (e.target === contentEl && e.propertyName === 'transform') {
+              finish();
             }
           };
-          moonAnimId = requestAnimationFrame(step);
+          contentEl.addEventListener('transitionend', onEnd);
+          contentTransitionCleanup = () => {
+            contentEl.removeEventListener('transitionend', onEnd);
+          };
+          contentWaitTimer = window.setTimeout(finish, fallbackMs);
+        };
+
+        const applySceneProgress = (p, active) => {
+          sceneProgress = Math.max(0, Math.min(1, p));
+          const stage1 = Math.min(1, sceneProgress / 0.5);
+          const stage2 = Math.max(0, Math.min(1, (sceneProgress - 0.5) / 0.5));
+          window.__sceneState = {
+            progress: sceneProgress,
+            stage1,
+            stage2,
+            active,
+          };
+          window.dispatchEvent(new Event('scene-wake'));
+          if (moonCanvas) {
+            if (stage1 > 0.001) {
+              moonCanvas.classList.remove('hidden');
+              drawMoon(1 - easeInOutCubic(stage1));
+            } else {
+              drawMoon(1);
+              moonCanvas.classList.add('hidden');
+            }
+          }
+        };
+
+        const animateSceneProgress = (to, duration, activeDuring, onComplete) => {
+          if (sceneAnimId) {
+            cancelAnimationFrame(sceneAnimId);
+            sceneAnimId = 0;
+          }
+          const from = sceneProgress;
+          if (duration <= 0 || Math.abs(to - from) < 0.0005) {
+            applySceneProgress(to, activeDuring);
+            if (onComplete) onComplete();
+            return;
+          }
+          const start = performance.now();
+          const step = (now) => {
+            const t = Math.min(1, (now - start) / duration);
+            const val = from + (to - from) * t;
+            applySceneProgress(val, activeDuring);
+            if (t < 1) {
+              sceneAnimId = requestAnimationFrame(step);
+            } else {
+              sceneAnimId = 0;
+              if (onComplete) onComplete();
+            }
+          };
+          sceneAnimId = requestAnimationFrame(step);
         };
 
         // --- Bottom "Night Garden" mode (scroll down once more at the bottom) ---
@@ -231,60 +305,79 @@ const navLinks = [
           }
         };
 
-        const setHorizonVisible = (visible, immediate = false) => {
-          window.__horizonVisible = visible;
-          window.dispatchEvent(
-            new CustomEvent('horizon-state', { detail: { visible, immediate } })
-          );
-        };
-
         const enterNightMode = () => {
           if (inNightMode || root.classList.contains('garden-intro')) return;
           inNightMode = true;
+          const seq = ++nightSeq;
           nightCooldownUntil = performance.now() + 600;
+          clearContentWait();
+          if (sceneAnimId) {
+            cancelAnimationFrame(sceneAnimId);
+            sceneAnimId = 0;
+          }
           const maxY = Math.max(0, document.documentElement.scrollHeight - window.innerHeight);
           const hideOffset = maxY + window.innerHeight;
           root.classList.add('garden-night');
           if (contentEl) {
             contentEl.style.transform = `translate3d(0, ${hideOffset}px, 0)`;
           }
-          setHorizonVisible(true, reducedMotion);
           if (reducedMotion) {
-            if (moonCanvas) {
-              moonCanvas.classList.remove('hidden');
-              drawMoon(0);
-            }
+            contentHidden = true;
+            applySceneProgress(1, true);
+          } else if (contentHidden) {
+            // Content was still below viewport (e.g. re-entered mid-retraction)
+            const remainingMs = Math.max(250, (1 - sceneProgress) * 2200);
+            animateSceneProgress(1, remainingMs, true);
           } else {
-            animateMoon(1, 0, 1400);
+            // Strictly wait until content is completely hidden below viewport before growing night scene
+            waitForContentTransform(seq, 2150, () => {
+              if (!inNightMode || seq !== nightSeq) return;
+              contentHidden = true;
+              animateSceneProgress(1, 2200, true);
+            });
           }
         };
 
         const exitNightMode = () => {
           if (!inNightMode) return;
           inNightMode = false;
+          const seq = ++nightSeq;
           nightCooldownUntil = performance.now() + 1200;
-          setHorizonVisible(false, reducedMotion);
+          clearContentWait();
+          if (sceneAnimId) {
+            cancelAnimationFrame(sceneAnimId);
+            sceneAnimId = 0;
+          }
           if (reducedMotion) {
+            contentHidden = false;
+            applySceneProgress(0, false);
             root.classList.remove('garden-night');
             if (contentEl) contentEl.style.transform = '';
-            if (moonCanvas) moonCanvas.classList.add('hidden');
           } else {
-            animateMoon(0, 1, 1550, () => {
-              if (!inNightMode && moonCanvas) moonCanvas.classList.add('hidden');
-            });
-            // Let the moon begin rising slightly first, then bring content up smoothly
-            window.setTimeout(() => {
-              if (inNightMode) return;
+            const bringContentUp = () => {
+              if (inNightMode || seq !== nightSeq) return;
+              contentHidden = false;
               if (contentEl) {
                 contentEl.style.transform = 'translate3d(0, 0, 0)';
               }
-            }, 260);
-            window.setTimeout(() => {
-              if (!inNightMode) {
+              waitForContentTransform(seq, 2200, () => {
+                if (inNightMode || seq !== nightSeq) return;
                 root.classList.remove('garden-night');
                 if (contentEl) contentEl.style.transform = '';
-              }
-            }, 2380);
+              });
+            };
+
+            if (sceneProgress <= 0.002) {
+              applySceneProgress(0, false);
+              bringContentUp();
+            } else {
+              const retractMs = Math.max(250, sceneProgress * 2000);
+              animateSceneProgress(0, retractMs, false, () => {
+                if (inNightMode || seq !== nightSeq) return;
+                applySceneProgress(0, false);
+                bringContentUp();
+              });
+            }
           }
         };
 
@@ -354,11 +447,6 @@ const navLinks = [
           contentEl.style.visibility = 'visible';
         }
 
-        if (moonCanvas) {
-          moonCanvas.classList.remove('hidden');
-          drawMoon(0);
-        }
-
         let done = false;
         let holdTimer = 0;
 
@@ -366,7 +454,11 @@ const navLinks = [
           if (done) return;
           done = true;
           if (holdTimer) window.clearTimeout(holdTimer);
-          setHorizonVisible(false, true);
+          if (sceneAnimId) {
+            cancelAnimationFrame(sceneAnimId);
+            sceneAnimId = 0;
+          }
+          applySceneProgress(0, false);
           if (contentEl) {
             contentEl.style.transform = '';
             contentEl.style.visibility = '';
@@ -383,49 +475,46 @@ const navLinks = [
         window.addEventListener('touchstart', cleanup, { once: true, passive: true });
         window.addEventListener('keydown', cleanup, { once: true, passive: true });
 
-        // Hold pure garden + blue-white moon view, then moon curves up FIRST followed by content
+        // Start with the full night garden scene already visible, hold briefly,
+        // reverse-retract in mirror order, then reveal content smoothly.
+        applySceneProgress(1, true);
         holdTimer = window.setTimeout(() => {
           if (done) return;
-          setHorizonVisible(false, false);
-
-          const moonLeadMs = 480;
-          const moonDuration = 1550;
-          const contentDuration =
-            maxScroll > 0 ? Math.min(2800, Math.max(1950, maxScroll * 0.95)) : 1650;
-          const totalDuration = Math.max(moonDuration, moonLeadMs + contentDuration);
-          const startTime = performance.now();
-          const easeInOutQuart = (t) =>
-            t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
-
-          const step = (now) => {
+          animateSceneProgress(0, 1700, false, () => {
             if (done) return;
-            const elapsed = now - startTime;
+            applySceneProgress(0, false);
 
-            const moonProgress = Math.min(1, elapsed / moonDuration);
-            drawMoon(moonProgress);
+            const contentDuration =
+              maxScroll > 0 ? Math.min(2800, Math.max(1950, maxScroll * 0.95)) : 1650;
+            const startTime = performance.now();
+            const easeInOutQuart = (t) =>
+              t < 0.5 ? 8 * t * t * t * t : 1 - Math.pow(-2 * t + 2, 4) / 2;
 
-            const contentElapsed = Math.max(0, elapsed - moonLeadMs);
-            const contentProgress = Math.min(1, contentElapsed / contentDuration);
-            const eased = easeInOutQuart(contentProgress);
+            const step = (now) => {
+              if (done) return;
+              const elapsed = now - startTime;
+              const contentProgress = Math.min(1, elapsed / contentDuration);
+              const eased = easeInOutQuart(contentProgress);
 
-            const yOffset = (1 - eased) * startOffset;
-            if (contentEl) {
-              contentEl.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
-            }
+              const yOffset = (1 - eased) * startOffset;
+              if (contentEl) {
+                contentEl.style.transform = `translate3d(0, ${yOffset.toFixed(1)}px, 0)`;
+              }
 
-            if (maxScroll > 0) {
-              window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
-            }
+              if (maxScroll > 0) {
+                window.scrollTo(0, Math.round(maxScroll * (1 - eased)));
+              }
 
-            if (elapsed < totalDuration) {
-              requestAnimationFrame(step);
-            } else {
-              cleanup();
-            }
-          };
+              if (elapsed < contentDuration) {
+                requestAnimationFrame(step);
+              } else {
+                cleanup();
+              }
+            };
 
-          requestAnimationFrame(step);
-        }, 1250);
+            requestAnimationFrame(step);
+          });
+        }, 1000);
       })();
     </script>
   </body>
