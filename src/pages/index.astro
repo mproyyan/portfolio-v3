@@ -1,8 +1,9 @@
 ---
 import BaseLayout from '../layouts/BaseLayout.astro';
 
-// Leave empty for now; replace with e.g. '/resume.pdf' when ready
-const resumeFileUrl = '';
+// External full resume link
+const resumeFileUrl =
+  'https://drive.google.com/file/d/1xgyZnjN4g9taMJscasv79IAwKE4WzuR-/view?usp=drive_link';
 
 const skillGroups = [
   {
@@ -194,6 +195,8 @@ const activities = [
       <div class="pt-1">
         <a
           href={resumeFileUrl}
+          target="_blank"
+          rel="noopener noreferrer"
           class="inline-flex items-center gap-2 rounded border border-white/15 bg-white/[0.04] px-3.5 py-1.5 font-mono text-xs text-white transition-colors hover:border-white hover:bg-white hover:text-black"
         >
           <span>View full resume</span>
