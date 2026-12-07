@@ -5,6 +5,8 @@ import { forageItems } from '../../data/forage';
 function formatDisplayUrl(url: string): string {
   return url.replace(/^https?:\/\//, '').replace(/\/$/, '');
 }
+
+const allTags = Array.from(new Set(forageItems.flatMap((item) => item.tags ?? []))).sort();
 ---
 
 <BaseLayout
@@ -42,32 +44,277 @@ function formatDisplayUrl(url: string): string {
           </div>
         </div>
       ) : (
-        <ul class="divide-y divide-dotted divide-[#27272a] border-y border-dotted border-[#27272a]">
-          {forageItems.map((item) => (
-            <li>
-              <a
-                href={item.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                class="group block space-y-2 py-6 transition-colors"
+        <div class="space-y-6">
+          <div class="space-y-4">
+            <div class="relative">
+              <label for="forage-search" class="sr-only">
+                Search websites by name or description
+              </label>
+              <input
+                id="forage-search"
+                type="text"
+                autocomplete="off"
+                placeholder="Search by name or description..."
+                class="w-full rounded border border-white/[0.10] bg-white/[0.03] px-3.5 py-2 pr-14 font-mono text-xs text-white placeholder:text-[#71717a] transition-colors focus:border-white/30 focus:outline-none"
+              />
+              <button
+                id="forage-clear-search"
+                type="button"
+                class="hidden cursor-pointer absolute right-2.5 top-1/2 -translate-y-1/2 font-mono text-[11px] text-[#71717a] transition-colors hover:text-white"
               >
-                <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
-                  <h2 class="font-sans text-lg font-medium tracking-[-0.02em] text-[#e4e4e7] transition-colors group-hover:text-white">
-                    {item.name}
-                  </h2>
-                  <span class="break-all font-mono text-xs text-[#71717a] transition-colors group-hover:text-white sm:shrink-0">
-                    {formatDisplayUrl(item.url)} -&gt;
-                  </span>
-                </div>
+                Clear
+              </button>
+            </div>
 
-                <p class="text-[15px] leading-relaxed text-[#a1a1aa] transition-colors group-hover:text-[#d4d4d8]">
-                  {item.description}
-                </p>
-              </a>
-            </li>
-          ))}
-        </ul>
+            {allTags.length > 0 && (
+              <div
+                class="flex flex-wrap items-center gap-1.5 font-mono text-[11px]"
+                role="group"
+                aria-label="Filter by tags"
+              >
+                <button
+                  type="button"
+                  data-tag-filter="all"
+                  aria-pressed="true"
+                  class="cursor-pointer rounded border border-white/30 bg-white/[0.12] px-2.5 py-1 text-white transition-colors"
+                >
+                  All
+                </button>
+                {allTags.map((tag) => (
+                  <button
+                    type="button"
+                    data-tag-filter={tag}
+                    aria-pressed="false"
+                    class="cursor-pointer rounded border border-white/[0.08] bg-white/[0.03] px-2.5 py-1 text-[#a1a1aa] transition-colors hover:border-white/20 hover:text-white"
+                  >
+                    {tag}
+                  </button>
+                ))}
+              </div>
+            )}
+
+            <div
+              id="forage-status"
+              class="hidden flex items-center justify-between gap-4 font-mono text-xs text-[#71717a]"
+            >
+              <span id="forage-count" />
+              <button
+                type="button"
+                data-reset-filters
+                class="cursor-pointer text-[#a1a1aa] underline decoration-[#3f3f46] underline-offset-4 transition-colors hover:text-white hover:decoration-white"
+              >
+                Reset filters
+              </button>
+            </div>
+          </div>
+
+          <ul
+            id="forage-list"
+            class="divide-y divide-dotted divide-[#27272a] border-y border-dotted border-[#27272a]"
+          >
+            {forageItems.map((item) => {
+              const tags = item.tags ?? [];
+              return (
+                <li
+                  data-forage-item
+                  data-tags={JSON.stringify(tags)}
+                  data-search={`${item.name} ${item.description}`.toLowerCase()}
+                >
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="group block space-y-2 py-6 transition-colors"
+                  >
+                    <div class="flex flex-col gap-1 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
+                      <h2 class="font-sans text-lg font-medium tracking-[-0.02em] text-[#e4e4e7] transition-colors group-hover:text-white">
+                        {item.name}
+                      </h2>
+                      <span class="break-all font-mono text-xs text-[#71717a] transition-colors group-hover:text-white sm:shrink-0">
+                        {formatDisplayUrl(item.url)} -&gt;
+                      </span>
+                    </div>
+
+                    <p class="text-[15px] leading-relaxed text-[#a1a1aa] transition-colors group-hover:text-[#d4d4d8]">
+                      {item.description}
+                    </p>
+
+                    {tags.length > 0 && (
+                      <div class="flex flex-wrap gap-1.5 pt-1 font-mono text-[11px]">
+                        {tags.map((tag) => (
+                          <span class="rounded border border-white/[0.07] bg-white/[0.03] px-2 py-0.5 text-[#a1a1aa]">
+                            {tag}
+                          </span>
+                        ))}
+                      </div>
+                    )}
+                  </a>
+                </li>
+              );
+            })}
+          </ul>
+
+          <div
+            id="forage-no-results"
+            class="hidden space-y-4 border-y border-dotted border-[#27272a] py-10"
+          >
+            <p class="text-[15px] text-[#a1a1aa]">
+              No references match your search or selected tags.
+            </p>
+            <button
+              type="button"
+              data-reset-filters
+              class="cursor-pointer font-mono text-xs text-white underline decoration-[#52525b] underline-offset-4 transition-colors hover:decoration-white"
+            >
+              Reset filters
+            </button>
+          </div>
+        </div>
       )
     }
   </section>
+
+  {
+    forageItems.length > 0 && (
+      <script is:inline>
+        (function () {
+          const searchInput = document.getElementById('forage-search');
+          const clearBtn = document.getElementById('forage-clear-search');
+          const statusRow = document.getElementById('forage-status');
+          const countEl = document.getElementById('forage-count');
+          const listEl = document.getElementById('forage-list');
+          const noResultsEl = document.getElementById('forage-no-results');
+          const tagButtons = Array.from(document.querySelectorAll('[data-tag-filter]'));
+          const resetButtons = Array.from(document.querySelectorAll('[data-reset-filters]'));
+          const items = Array.from(document.querySelectorAll('[data-forage-item]')).map((el) => {
+            let tags = [];
+            try {
+              tags = JSON.parse(el.getAttribute('data-tags') || '[]');
+            } catch {
+              tags = [];
+            }
+            return {
+              el,
+              tags,
+              search: el.getAttribute('data-search') || '',
+            };
+          });
+
+          if (items.length === 0) return;
+
+          const activeClasses = ['border-white/30', 'bg-white/[0.12]', 'text-white'];
+          const inactiveClasses = [
+            'border-white/[0.08]',
+            'bg-white/[0.03]',
+            'text-[#a1a1aa]',
+            'hover:border-white/20',
+            'hover:text-white',
+          ];
+
+          const selectedTags = new Set();
+          let query = '';
+
+          const syncTagButtons = () => {
+            const hasTags = selectedTags.size > 0;
+            tagButtons.forEach((btn) => {
+              const tag = btn.getAttribute('data-tag-filter') || '';
+              const isSelected = tag === 'all' ? !hasTags : selectedTags.has(tag);
+              btn.setAttribute('aria-pressed', isSelected ? 'true' : 'false');
+              if (isSelected) {
+                btn.classList.remove(...inactiveClasses);
+                btn.classList.add(...activeClasses);
+              } else {
+                btn.classList.remove(...activeClasses);
+                btn.classList.add(...inactiveClasses);
+              }
+            });
+          };
+
+          const applyFilters = () => {
+            syncTagButtons();
+            const normalizedQuery = query.trim().toLowerCase();
+            const activeTags = Array.from(selectedTags);
+
+            if (clearBtn) {
+              clearBtn.classList.toggle('hidden', query.length === 0);
+            }
+
+            let visibleCount = 0;
+            items.forEach((item) => {
+              const matchesQuery = !normalizedQuery || item.search.includes(normalizedQuery);
+              const matchesTags =
+                activeTags.length === 0 || activeTags.every((tag) => item.tags.includes(tag));
+              const visible = matchesQuery && matchesTags;
+              item.el.classList.toggle('hidden', !visible);
+              if (visible) visibleCount++;
+            });
+
+            const isFiltered = normalizedQuery.length > 0 || activeTags.length > 0;
+            if (statusRow && countEl) {
+              statusRow.classList.toggle('hidden', !isFiltered);
+              countEl.textContent = `Showing ${visibleCount} of ${items.length}`;
+            }
+            if (listEl) {
+              listEl.classList.toggle('hidden', visibleCount === 0);
+            }
+            if (noResultsEl) {
+              noResultsEl.classList.toggle('hidden', visibleCount > 0);
+            }
+          };
+
+          const resetAll = () => {
+            selectedTags.clear();
+            query = '';
+            if (searchInput instanceof HTMLInputElement) {
+              searchInput.value = '';
+            }
+            applyFilters();
+          };
+
+          tagButtons.forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const tag = btn.getAttribute('data-tag-filter') || 'all';
+              if (tag === 'all') {
+                selectedTags.clear();
+              } else if (selectedTags.has(tag)) {
+                selectedTags.delete(tag);
+              } else {
+                selectedTags.add(tag);
+              }
+              applyFilters();
+            });
+          });
+
+          if (searchInput instanceof HTMLInputElement) {
+            searchInput.addEventListener('input', () => {
+              query = searchInput.value;
+              applyFilters();
+            });
+            searchInput.addEventListener('keydown', (e) => {
+              if (e.key === 'Escape' && searchInput.value) {
+                query = '';
+                searchInput.value = '';
+                applyFilters();
+              }
+            });
+          }
+
+          if (clearBtn) {
+            clearBtn.addEventListener('click', () => {
+              query = '';
+              if (searchInput instanceof HTMLInputElement) {
+                searchInput.value = '';
+                searchInput.focus();
+              }
+              applyFilters();
+            });
+          }
+
+          resetButtons.forEach((btn) => {
+            btn.addEventListener('click', resetAll);
+          });
+        })();
+      </script>
+    )
+  }
 </BaseLayout>
